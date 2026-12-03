@@ -1,3 +1,6 @@
 build/
 dist/
 .DS_Store
+
+# motores que descargan las skills (no se suben)
+.claude/skills/impeccable/scripts/bin/
