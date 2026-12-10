@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>voxIVO · maqueta de la interfaz</title>
+<style>
+@font-face { font-family: "Sora"; font-weight: 300; src: url("../../fonts/Sora-Light.ttf"); }
+@font-face { font-family: "Sora"; font-weight: 600; src: url("../../fonts/Sora-SemiBold.ttf"); }
+@font-face { font-family: "Sora"; font-weight: 700; src: url("../../fonts/Sora-Bold.ttf"); }
+@font-face { font-family: "Manrope"; font-weight: 700; src: url("../../fonts/Manrope-Bold.ttf"); }
+@font-face { font-family: "Manrope"; font-weight: 800; src: url("../../fonts/Manrope-ExtraBold.ttf"); }
+
+/* Colores de ivobeatz.com (dic. 2026): negro y blanco, minimalista; el lima sólo en LEDs, el arco principal y valores vivos */
+:root {
+  --bg: #0a0a0a;
+  --panel: #161616;
+  --line: #2a2a27;
+  --ink: #f4f4f0;
+  --mute: #a3a39c;
+  --dim: #8c8c86;
+  --sage: #f4f4f0;
+  --olive: #5f5f5b;
+  --led: #b9d86c;
+  --ease: cubic-bezier(.2,.8,.2,1);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body {
+  background: #050605;
+  display: grid; place-items: center;
+  font-family: "Manrope", system-ui, sans-serif;
+  color: var(--ink);
+  -webkit-font-smoothing: antialiased;
+}
+::selection { background: var(--olive); color: var(--ink); }
+
+/* ---------------------------------------------------------------- aparato */
+.plug {
+  position: relative;
+  width: 900px; height: 690px;
+  border-radius: 14px;
+  background: linear-gradient(180deg, #121212 0%, #0a0a0a 100%);
+  border: 1px solid #222220;
+  box-shadow: 0 30px 80px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.05);
+  overflow: hidden;
+  user-select: none;
+}
+/* grano muy fino: material, no plano */
+.plug::before {
+  content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .035; mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+}
+
+/* nombre arriba a la izquierda: igual en todos los plugins IVO */
+.mark { position: absolute; left: 44px; top: 26px; }
+.mark h1 { margin: 0; font: 300 34px/42px "Sora"; letter-spacing: -.01em; color: var(--ink); }
+.mark h1 b { font-weight: 700; color: var(--ink); }
+.mark p { margin: 2px 0 0 2px; font: 800 9.5px/14px "Manrope"; letter-spacing: .26em; color: var(--dim); }
+
+/* preset */
+.preset {
+  position: absolute; right: 44px; top: 34px; width: 300px; height: 46px;
+  display: grid; grid-template-columns: 40px 1fr 40px; align-items: center;
+  border-radius: 23px;
+  background: #161616; border: 1px solid #2a2a27;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.04);
+}
+.preset button { all: unset; cursor: pointer; display: grid; place-items: center; height: 46px; color: var(--mute); transition: color .2s var(--ease); }
+.preset button:hover { color: var(--ink); }
+.preset button:focus-visible { outline: 2px solid var(--sage); outline-offset: -6px; border-radius: 20px; }
+.preset span { text-align: center; font: 600 15px "Sora"; color: var(--ink); }
+
+/* ---------------------------------------------------------------- pantalla */
+.screen {
+  position: absolute; left: 44px; right: 44px; top: 106px; height: 196px;
+  border-radius: 18px;
+  background: #0d0d0d;
+  border: 1px solid #222220;
+  box-shadow: inset 0 2px 12px rgba(0,0,0,.6);
+  overflow: hidden;
+}
+.screen .chord { position: absolute; left: 28px; top: 22px; width: 210px; }
+.led { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--led); box-shadow: 0 0 8px rgba(185,216,108,.55); vertical-align: 1px; margin-right: 8px; }
+.cap { font: 800 9.5px/14px "Manrope"; letter-spacing: .24em; color: var(--dim); }
+.chord .name { margin-top: 18px; font: 700 64px/60px "Sora"; letter-spacing: -.03em; color: var(--ink); font-variant-numeric: tabular-nums; }
+.chord .name small { font-size: 34px; font-weight: 600; letter-spacing: -.01em; }
+.chord .notes { margin-top: 14px; font: 700 13px "Manrope"; letter-spacing: .08em; color: var(--mute); }
+.chord .notes i { font-style: normal; color: var(--ink); }
+.spec { position: absolute; left: 262px; right: 22px; top: 18px; bottom: 18px; }
+.spec canvas { width: 100%; height: 100%; display: block; }
+.divider { position: absolute; left: 244px; top: 24px; bottom: 24px; width: 1px; background: linear-gradient(transparent, rgba(255,255,255,.07), transparent); }
+
+/* ---------------------------------------------------------------- fila de tono */
+.rowkey { position: absolute; left: 44px; right: 44px; height: 40px; display: flex; align-items: center; justify-content: center; gap: 28px; }
+.rowkey.r1 { top: 318px; }
+.rowkey.r2 { top: 368px; }
+.rowkey .cap { margin-right: -14px; }
+.group { display: flex; align-items: center; gap: 12px; }
+.seg {
+  display: flex; padding: 4px; border-radius: 20px; gap: 2px;
+  background: #0d0d0d; border: 1px solid #222220;
+}
+.seg button {
+  all: unset; cursor: pointer; height: 30px; padding: 0 14px; border-radius: 15px; white-space: nowrap; display: inline-flex; align-items: center;
+  font: 800 10px/30px "Manrope"; letter-spacing: .2em; color: var(--dim);
+  transition: color .2s var(--ease), background .25s var(--ease), box-shadow .25s var(--ease);
+}
+.seg button:hover { color: var(--ink); }
+.seg button:focus-visible { outline: 2px solid var(--sage); outline-offset: -2px; }
+.seg button[aria-pressed="true"] {
+  color: var(--ink);
+  background: #232321;
+  box-shadow: 0 2px 6px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.06);
+}
+.seg button[aria-pressed="true"]::before { content: ""; display: inline-block; width: 5px; height: 5px; border-radius: 50%; background: var(--led); margin-right: 8px; vertical-align: 2px; box-shadow: 0 0 6px rgba(185,216,108,.6); }
+.seg.key button { padding: 0 10px; letter-spacing: .08em; font-size: 11px; }
+.seg.key button[aria-pressed="true"]::before { display: none; }
+.seg.key button[aria-pressed="true"] { color: var(--ink); }
+.seg[aria-disabled="true"] { opacity: .45; pointer-events: none; }
+
+/* ---------------------------------------------------------------- mandos */
+.knobs { position: absolute; left: 0; right: 0; top: 418px; height: 210px; }
+.knob { position: absolute; display: grid; justify-items: center; cursor: ns-resize; touch-action: none; outline: none; }
+.knob svg { overflow: visible; }
+.knob .val { margin-top: 6px; font: 700 20px "Sora"; letter-spacing: -.01em; color: var(--ink); font-variant-numeric: tabular-nums; }
+.knob .lab { margin-top: 4px; font: 800 9.5px "Manrope"; letter-spacing: .26em; color: var(--dim); transition: color .2s var(--ease); }
+.knob:hover .lab, .knob:focus-visible .lab { color: var(--mute); }
+.knob:focus-visible .cap-ring { stroke: var(--sage); }
+.knob .arc { transition: stroke-dashoffset .06s linear; }
+.knob.big .val { font-size: 0; height: 0; margin: 0; }
+.morph-ends { position: absolute; top: 172px; left: 50%; transform: translateX(-50%); width: 250px; display: flex; justify-content: space-between; align-items: baseline; pointer-events: none; }
+.morph-ends span { font: 800 10px "Manrope"; letter-spacing: .26em; color: var(--dim); transition: color .3s var(--ease); }
+.morph-ends span.on { color: var(--ink); }
+.morph-ends em { font: 700 13px "Sora"; font-style: normal; color: var(--led); font-variant-numeric: tabular-nums; margin-top: -2px; }
+
+/* ---------------------------------------------------------------- abajo */
+.foot { position: absolute; left: 44px; right: 44px; bottom: 22px; height: 26px; display: flex; align-items: center; justify-content: space-between; }
+.out { display: flex; align-items: center; gap: 14px; }
+.slider { position: relative; width: 150px; height: 4px; border-radius: 2px; background: #060706; box-shadow: inset 0 1px 2px rgba(0,0,0,.8), 0 1px 0 rgba(255,255,255,.04); cursor: ew-resize; }
+.slider i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 2px; background: #5f5f5b; }
+.slider b { position: absolute; top: 50%; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; background: #f4f4f0; box-shadow: 0 2px 5px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.12); }
+.out .v { font: 700 12px "Manrope"; color: var(--mute); font-variant-numeric: tabular-nums; width: 56px; }
+.logo { width: 56px; height: 20px; }
+
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="plug" id="plug">
+  <div class="mark">
+    <h1>vox<b>IVO</b></h1>
+    <p>TALKBOX · VOCODER</p>
+  </div>
+
+  <div class="preset" role="group" aria-label="Preset">
+    <button aria-label="Preset anterior" data-step="-1"><svg width="12" height="12" viewBox="0 0 12 12"><path d="M7.5 2.5 4 6l3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <span id="presetName">Talk Funk</span>
+    <button aria-label="Preset siguiente" data-step="1"><svg width="12" height="12" viewBox="0 0 12 12"><path d="M4.5 2.5 8 6 4.5 9.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+  </div>
+
+  <div class="screen">
+    <div class="chord">
+      <div class="cap"><span class="led"></span><span id="keyText">KEY F MINOR · AUTO</span></div>
+      <div class="name" id="chordName">Fm<small>7</small></div>
+      <div class="notes" id="chordNotes"><i>F</i> · A♭ · C · E♭</div>
+    </div>
+    <div class="divider"></div>
+    <div class="spec"><canvas id="spec"></canvas></div>
+  </div>
+
+  <div class="rowkey r1">
+    <span class="cap">KEY</span>
+    <div class="group">
+      <div class="seg" id="keyMode" role="group" aria-label="Tonalidad">
+        <button aria-pressed="true" data-v="auto">AUTO</button>
+        <button aria-pressed="false" data-v="manual">MANUAL</button>
+      </div>
+      <div class="seg key" id="keyRoot" aria-disabled="true" role="group" aria-label="Nota">
+        <button aria-pressed="false">C</button><button aria-pressed="false">D♭</button><button aria-pressed="false">D</button><button aria-pressed="false">E♭</button><button aria-pressed="false">E</button><button aria-pressed="true">F</button><button aria-pressed="false">G♭</button><button aria-pressed="false">G</button><button aria-pressed="false">A♭</button><button aria-pressed="false">A</button><button aria-pressed="false">B♭</button><button aria-pressed="false">B</button>
+      </div>
+      <div class="seg key" id="keyScale" aria-disabled="true" role="group" aria-label="Escala">
+        <button aria-pressed="false" data-v="major">MAJ</button><button aria-pressed="true" data-v="minor">MIN</button>
+      </div>
+    </div>
+  </div>
+  <div class="rowkey r2">
+    <span class="cap">VOICES</span>
+    <div class="seg" id="voices" role="group" aria-label="Voces">
+      <button aria-pressed="false" data-v="1">SOLO</button>
+      <button aria-pressed="false" data-v="3">TRIAD</button>
+      <button aria-pressed="true" data-v="4">7TH</button>
+      <button aria-pressed="false" data-v="5">RICH</button>
+    </div>
+    <span class="cap">OCTAVE</span>
+    <div class="seg" id="octave" role="group" aria-label="Octava">
+      <button aria-pressed="false" data-v="-1">−1</button>
+      <button aria-pressed="true" data-v="0">0</button>
+      <button aria-pressed="false" data-v="1">+1</button>
+    </div>
+  </div>
+
+  <div class="knobs" id="knobs"></div>
+
+  <div class="foot">
+    <div class="out">
+      <span class="cap">OUTPUT</span>
+      <div class="slider" id="outSlider" role="slider" tabindex="0" aria-label="Output" aria-valuemin="-12" aria-valuemax="12" aria-valuenow="0"><i></i><b></b></div>
+      <span class="v" id="outVal">0.0 dB</span>
+    </div>
+    <svg class="logo" viewBox="89 -700 2008 712" aria-label="IVO"><path fill="#f4f4f0" transform="scale(1,-1)" d="M89.0 0 235.2 688H469.5L323.3 0Z M659.0 0 546.5 688H796.7L845.2 228H849.5L1094.6 688H1334.1L930.3 0Z M2085.4 344Q2048.4 170 1926.2 79.0Q1804.1 -12 1615.4 -12Q1426.7 -12 1343.6 78.5Q1260.6 169 1297.8 344Q1335.0 519 1456.5 609.5Q1578.0 700 1766.7 700Q1955.4 700 2038.9 609.0Q2122.4 518 2085.4 344ZM1544.2 376 1530.5 312Q1515.0 239 1545.1 196.0Q1575.2 153 1650.5 153Q1725.7 153 1774.6 196.0Q1823.5 239 1839.0 312L1852.6 376Q1868.1 449 1837.5 492.0Q1806.9 535 1731.6 535Q1656.4 535 1608.0 492.0Q1559.7 449 1544.2 376Z"/></svg>
+  </div>
+</div>
+
+<script>
+// ------------------------------------------------------------------ mandos (arrastre vertical, doble clic = por defecto, rueda, teclado)
+const KNOBS = [
+  { id: "tone",  label: "TONE",  x: 132, size: 96,  min: 0, max: 100, def: 55, fmt: v => Math.round(v) + " %" },
+  { id: "glide", label: "GLIDE", x: 272, size: 96,  min: 0, max: 100, def: 20, fmt: v => Math.round(v) + " %" },
+  { id: "morph", label: "",      x: 450, size: 150, min: 0, max: 100, def: 35, fmt: v => Math.round(v) + " %", big: true },
+  { id: "width", label: "WIDTH", x: 628, size: 96,  min: 0, max: 100, def: 60, fmt: v => Math.round(v) + " %" },
+  { id: "mix",   label: "MIX",   x: 768, size: 96,  min: 0, max: 100, def: 100, fmt: v => Math.round(v) + " %" },
+];
+const state = { tone: 55, glide: 20, morph: 35, width: 60, mix: 100, out: 0, voices: 4, root: 5, minor: true, auto: true };
+const A0 = -135, A1 = 135;
+
+function knobSVG(k) {
+  const s = k.size, r = s / 2, tr = r + (k.big ? 14 : 11), sw = k.big ? 4 : 3;
+  const C = 2 * Math.PI * tr, len = C * 270 / 360;
+  return `
+  <svg width="${s + 40}" height="${s + 40}" viewBox="${-r - 20} ${-r - 20} ${s + 40} ${s + 40}">
+    <defs>
+      <radialGradient id="g-${k.id}" cx="50%" cy="28%" r="75%">
+        <stop offset="0" stop-color="#3d3d3b"/><stop offset=".55" stop-color="#222221"/><stop offset="1" stop-color="#141414"/>
+      </radialGradient>
+      <linearGradient id="f-${k.id}" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#2c2c2a"/><stop offset="1" stop-color="#181817"/>
+      </linearGradient>
+      <filter id="sh-${k.id}" x="-40%" y="-40%" width="180%" height="180%"><feDropShadow dx="0" dy="${k.big ? 10 : 7}" stdDeviation="${k.big ? 9 : 6}" flood-color="#000" flood-opacity=".65"/></filter>
+    </defs>
+    <circle r="${tr}" fill="none" stroke="#1d1d1b" stroke-width="${sw + 1}" stroke-dasharray="${len} ${C}" transform="rotate(135)" stroke-linecap="round"/>
+    <circle class="arc" r="${tr}" fill="none" stroke="url(#arc)" stroke-width="${sw}" stroke-dasharray="${len} ${C}" stroke-dashoffset="${len}" transform="rotate(135)" stroke-linecap="round" style="stroke:${k.big ? 'var(--led)' : 'var(--sage)'}"/>
+    <g filter="url(#sh-${k.id})">
+      <circle r="${r}" fill="url(#g-${k.id})"/>
+      <circle class="cap-ring" r="${r - 0.5}" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="1"/>
+      <circle r="${r * 0.8}" fill="url(#f-${k.id})" stroke="rgba(0,0,0,.45)" stroke-width="1"/>
+    </g>
+    <g class="ptr"><line x1="0" y1="${-r * 0.78}" x2="0" y2="${-r * 0.42}" stroke="${k.big ? '#eef3e2' : '#e9ece2'}" stroke-width="${k.big ? 3.5 : 2.8}" stroke-linecap="round"/></g>
+  </svg>`;
+}
+
+const knobsEl = document.getElementById("knobs");
+// extremos del mando grande
+const ends = document.createElement("div");
+ends.className = "morph-ends";
+ends.innerHTML = `<span id="endTalk">TALKBOX</span><em id="morphVal"></em><span id="endVoc">VOCODER</span>`;
+knobsEl.appendChild(ends);
+for (const k of KNOBS) {
+  const el = document.createElement("div");
+  el.className = "knob" + (k.big ? " big" : "");
+  el.tabIndex = 0;
+  el.setAttribute("role", "slider");
+  el.setAttribute("aria-label", k.big ? "Talkbox a vocoder" : k.label);
+  el.setAttribute("aria-valuemin", k.min); el.setAttribute("aria-valuemax", k.max);
+  el.innerHTML = knobSVG(k) + `<div class="val"></div><div class="lab">${k.label}</div>`;
+  const w = k.size + 40;
+  el.style.left = (k.x - w / 2) + "px";
+  el.style.top = k.big ? "0px" : "27px";
+  knobsEl.appendChild(el);
+  k.el = el;
+  let startY = 0, startV = 0;
+  el.addEventListener("pointerdown", e => { el.setPointerCapture(e.pointerId); startY = e.clientY; startV = state[k.id]; el.focus(); });
+  el.addEventListener("pointermove", e => {
+    if (!el.hasPointerCapture(e.pointerId)) return;
+    const fine = e.shiftKey ? 0.2 : 1;
+    setKnob(k, startV + (startY - e.clientY) * (k.max - k.min) / 220 * fine);
+  });
+  el.addEventListener("dblclick", () => setKnob(k, k.def));
+  el.addEventListener("wheel", e => { e.preventDefault(); setKnob(k, state[k.id] - Math.sign(e.deltaY) * 2); }, { passive: false });
+  el.addEventListener("keydown", e => {
+    const d = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1 }[e.key];
+    if (d) { e.preventDefault(); setKnob(k, state[k.id] + d * (e.shiftKey ? 10 : 1)); }
+  });
+  setKnob(k, state[k.id]);
+}
+
+function setKnob(k, v) {
+  v = Math.max(k.min, Math.min(k.max, v));
+  state[k.id] = v;
+  const t = (v - k.min) / (k.max - k.min);
+  const r = k.size / 2, tr = r + (k.big ? 14 : 11), C = 2 * Math.PI * tr, len = C * 270 / 360;
+  k.el.querySelector(".arc").setAttribute("stroke-dashoffset", len * (1 - t));
+  k.el.querySelector(".ptr").setAttribute("transform", `rotate(${A0 + t * (A1 - A0)})`);
+  k.el.querySelector(".val").textContent = k.fmt(v);
+  k.el.setAttribute("aria-valuenow", Math.round(v));
+  k.el.setAttribute("aria-valuetext", k.fmt(v));
+  if (k.big) {
+    document.getElementById("endTalk").classList.toggle("on", v < 50);
+    document.getElementById("endVoc").classList.toggle("on", v >= 50);
+    document.getElementById("morphVal").textContent = Math.round(v) + " %";
+  }
+}
+
+// ------------------------------------------------------------------ segmentados
+function seg(id, onPick) {
+  const g = document.getElementById(id);
+  g.querySelectorAll("button").forEach((b, i) => b.addEventListener("click", () => {
+    g.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b ? "true" : "false"));
+    onPick(b, i);
+  }));
+}
+seg("keyMode", b => {
+  state.auto = b.dataset.v === "auto";
+  for (const id of ["keyRoot", "keyScale"]) document.getElementById(id).setAttribute("aria-disabled", state.auto ? "true" : "false");
+  updateChord();
+});
+seg("keyRoot", (b, i) => { state.root = i; updateChord(); });
+seg("keyScale", b => { state.minor = b.dataset.v === "minor"; updateChord(); });
+seg("voices", b => { state.voices = +b.dataset.v; updateChord(); });
+seg("octave", () => {});
+
+// ------------------------------------------------------------------ acorde (lo que hace el plugin por dentro, sin MIDI)
+const NAMES = ["C", "D♭", "D", "E♭", "E", "F", "G♭", "G", "A♭", "A", "B♭", "B"];
+const MAJ = [0, 2, 4, 5, 7, 9, 11], MIN = [0, 2, 3, 5, 7, 8, 10];
+let degree = 0;   // grado que «canta» la voz (en la maqueta va cambiando solo)
+function updateChord() {
+  const sc = state.minor ? MIN : MAJ;
+  const pick = d => (state.root + sc[d % 7]) % 12;
+  const tones = [0, 2, 4, 6, 8].slice(0, state.voices === 1 ? 1 : state.voices).map(o => pick(degree + o));
+  const third = (tones[1] - tones[0] + 12) % 12, seventh = tones[3] !== undefined ? (tones[3] - tones[0] + 12) % 12 : null;
+  let q = state.voices === 1 ? "" : (third === 3 ? "m" : "");
+  if ((tones[2] - tones[0] + 12) % 12 === 6 && state.voices > 1) q = "°";
+  let ext = seventh === null ? "" : (seventh === 11 ? "maj7" : "7");
+  if (state.voices === 5) ext += "(9)";
+  document.getElementById("chordName").innerHTML = NAMES[tones[0]] + q + (ext ? `<small>${ext}</small>` : "");
+  document.getElementById("chordNotes").innerHTML = tones.map((t, i) => i === 0 ? `<i>${NAMES[t]}</i>` : NAMES[t]).join(" · ");
+  document.getElementById("keyText").textContent = `KEY ${NAMES[state.root]} ${state.minor ? "MINOR" : "MAJOR"} · ${state.auto ? "AUTO" : "MANUAL"}`;
+}
+updateChord();
+
+// ------------------------------------------------------------------ preset
+const PRESETS = ["Talk Funk", "Robot Chords", "Daft Lead", "Choir Machine", "Lo-Fi Box", "Deep Vox"];
+let pi = 0;
+document.querySelectorAll(".preset button").forEach(b => b.addEventListener("click", () => {
+  pi = (pi + +b.dataset.step + PRESETS.length) % PRESETS.length;
+  document.getElementById("presetName").textContent = PRESETS[pi];
+}));
+
+// ------------------------------------------------------------------ output
+const sl = document.getElementById("outSlider");
+function setOut(v) {
+  state.out = Math.max(-12, Math.min(12, Math.round(v * 10) / 10));
+  const t = (state.out + 12) / 24;
+  sl.querySelector("i").style.width = (t * 100) + "%";
+  sl.querySelector("b").style.left = (t * 100) + "%";
+  sl.setAttribute("aria-valuenow", state.out);
+  document.getElementById("outVal").textContent = (state.out > 0 ? "+" : "") + state.out.toFixed(1) + " dB";
+}
+sl.addEventListener("pointerdown", e => { sl.setPointerCapture(e.pointerId); move(e); });
+sl.addEventListener("pointermove", e => { if (sl.hasPointerCapture(e.pointerId)) move(e); });
+sl.addEventListener("dblclick", () => setOut(0));
+sl.addEventListener("keydown", e => { const d = { ArrowRight: .5, ArrowUp: .5, ArrowLeft: -.5, ArrowDown: -.5 }[e.key]; if (d) { e.preventDefault(); setOut(state.out + d); } });
+function move(e) { const r = sl.getBoundingClientRect(); setOut(((e.clientX - r.left) / r.width) * 24 - 12); }
+setOut(0);
+
+// ------------------------------------------------------------------ pantalla: envolvente de la voz
+// TALKBOX = curva suave (la boca); VOCODER = bandas. El mando grande pasa de una a otra.
+const cv = document.getElementById("spec"), ctx = cv.getContext("2d");
+const BANDS = 28;
+let t0 = performance.now();
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+function env(x, t) {
+  // tres formantes que se mueven como al hablar
+  const f = [0.18 + 0.06 * Math.sin(t * 1.7), 0.42 + 0.1 * Math.sin(t * 1.1 + 1), 0.7 + 0.05 * Math.sin(t * 2.3 + 2)];
+  const a = [1, 0.75 + 0.2 * Math.sin(t * 2.1), 0.45];
+  let y = 0.08;
+  for (let i = 0; i < 3; i++) y += a[i] * Math.exp(-Math.pow((x - f[i]) / 0.085, 2));
+  const talking = 0.55 + 0.45 * Math.max(0, Math.sin(t * 2.6));   // sílabas
+  return Math.min(1, y * talking * (0.75 + state.tone / 300));
+}
+function draw(now) {
+  const dpr = window.devicePixelRatio || 1;
+  const W = cv.clientWidth, H = cv.clientHeight;
+  if (cv.width !== W * dpr) { cv.width = W * dpr; cv.height = H * dpr; }
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, W, H);
+  const t = reduce ? 0.8 : (now - t0) / 1000;
+  const m = state.morph / 100;
+  const base = H - 20;
+  // rejilla discreta
+  ctx.fillStyle = "rgba(255,255,255,.04)";
+  for (let i = 1; i < 4; i++) ctx.fillRect(0, Math.round(base * i / 4), W, 1);
+  // bandas (vocoder)
+  const bw = W / BANDS;
+  for (let b = 0; b < BANDS; b++) {
+    const v = env((b + 0.5) / BANDS, t);
+    const h = v * (base - 6);
+    ctx.fillStyle = `rgba(244,244,240,${0.10 + 0.62 * m})`;
+    const gap = 3;
+    ctx.beginPath();
+    ctx.roundRect(b * bw + gap / 2, base - h, bw - gap, Math.max(2, h), 2);
+    ctx.fill();
+  }
+  // curva (talkbox)
+  ctx.beginPath();
+  for (let x = 0; x <= W; x += 2) {
+    const y = base - env(x / W, t) * (base - 6);
+    x === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+  }
+  ctx.strokeStyle = `rgba(185,216,108,${0.95 - 0.7 * m})`;
+  ctx.lineWidth = 2;
+  ctx.lineJoin = "round";
+  ctx.stroke();
+  ctx.lineTo(W, base); ctx.lineTo(0, base); ctx.closePath();
+  const g = ctx.createLinearGradient(0, 0, 0, base);
+  g.addColorStop(0, `rgba(185,216,108,${0.16 * (1 - m)})`); g.addColorStop(1, "rgba(185,216,108,0)");
+  ctx.fillStyle = g; ctx.fill();
+  // eje de frecuencias
+  ctx.fillStyle = "#8c8c86";
+  ctx.font = "800 9px Manrope";
+  ctx.textBaseline = "alphabetic";
+  [["100", 0.02], ["500", 0.27], ["1K", 0.45], ["3K", 0.68], ["8K", 0.9]].forEach(([s, x]) => ctx.fillText(s, x * W, H - 3));
+  if (!reduce) requestAnimationFrame(draw);
+}
+requestAnimationFrame(draw);
+
+// la voz «canta» distintas notas: el acorde las sigue (en el plugin sale de tu voz)
+if (!reduce) setInterval(() => { degree = [0, 0, 5, 3, 4, 0][Math.floor(performance.now() / 1600) % 6]; updateChord(); }, 400);
+</script>
+</body>
+</html>

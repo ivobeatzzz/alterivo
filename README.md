@@ -99,3 +99,7 @@ Cada plugin IVO nuevo parte de esta misma base: mismo CMake, mismos instaladores
 ## levelIVO
 
 Nivelación y limpieza de voces (carpeta `levelIVO/`). Compila con el flujo **Build levelIVO** (pestaña Actions → Run workflow). Manual en `levelIVO/MANUAL.md`.
+
+## voxIVO
+
+Talkbox y vocoder para voz sin MIDI (carpeta `voxIVO/`): detecta la nota que cantas, la pone en la tonalidad (AUTO o MANUAL) y un sintetizador interno toca el acorde con tu melodía arriba. Compila con el flujo **Build voxIVO** (pestaña Actions → Run workflow; sólo Mac). Manual en `voxIVO/packaging/LEEME.txt`. Pruebas: `cmake -B build -DVOXIVO_TESTS=ON` (motor, plugin completo y voces reales).

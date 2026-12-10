@@ -1,0 +1,47 @@
+voxIVO 1.0 — Talkbox y vocoder para voz · IVO Beatz
+https://ivobeatz.com
+
+Convierte tu voz en talkbox o vocoder sin MIDI: voxIVO escucha la nota que cantas, la pone en la
+tonalidad del tema y un sintetizador interno toca el acorde. Tu voz le da la forma (vocales y consonantes).
+
+
+INSTALAR EN MAC
+----------------------------------------
+1. Doble clic en voxIVO-Mac-Instalador.pkg.
+2. Si macOS no lo deja abrir: Ajustes del Sistema → Privacidad y seguridad → "Abrir igualmente".
+3. Marca VST3 y/o Audio Unit (AU) e instala.
+Después, abre el DAW y vuelve a escanear plugins (aparece como IVO Beatz → voxIVO).
+
+
+CÓMO SE MONTA EN ABLETON
+----------------------------------------
+1. Pista cruda nivelada, como siempre.
+2. voxIVO el PRIMERO de la cadena (que le llegue la voz limpia). No hace falta Auto-Tune ni comprimir
+   antes: afina por dentro, lleva filtro de graves, puerta de ruido y el volumen igualado al de tu voz.
+3. Después tu cadena de voz: EQ, compresor suave, saturación si quieres.
+4. Reverb y delay en envíos (Return A/B), no dentro de la pista.
+Lo más profesional: duplica la voz. La principal con su cadena de siempre y una pista «VOX» con voxIVO
+al 100 % por debajo; el equilibrio lo haces con el fader.
+
+
+LOS CONTROLES
+----------------------------------------
+TALKBOX ↔ VOCODER (el grande)  A la izquierda cálido y hablado (la boca da forma al sintetizador);
+                               a la derecha robot con bandas, más ancho.
+KEY   AUTO: escucha unos segundos de voz y fija la tonalidad sola (se guarda con el proyecto).
+            Mientras escucha sólo usa quintas y octavas: nunca suena un acorde equivocado.
+            Pulsa AUTO otra vez para que vuelva a escuchar.
+      MANUAL: eliges nota y MAJ/MIN (al pasar a MANUAL parte de la que había detectado).
+VOICES  SOLO (una voz) · TRIAD · 7TH · RICH (con bajo). La melodía que cantas va siempre arriba;
+        las demás voces, por debajo y dentro de la tonalidad (en mayor I-IV-V, en menor i-iv-VI-VII).
+OCTAVE  El sintetizador una octava más grave (robot grave) o más aguda.
+TONE    Más oscuro o más brillante. El volumen no cambia.
+GLIDE   0 = saltos secos de robot entre notas; más = las notas se deslizan.
+WIDTH   Estéreo: abre las voces a los lados y el unísono de la melodía.
+MIX     Cuánto efecto. Al 100 % sólo suena el efecto.
+OUTPUT  Nivel de salida. A 0 dB suena igual de fuerte que tu voz.
+Presets: flechas para pasar, nombre para la lista. No tocan la tonalidad ni OUTPUT.
+Mandos: arrastra arriba/abajo (Mayúsculas = fino), doble clic = valor por defecto, rueda del ratón.
+Ventana: agranda o reduce desde la esquina de abajo a la derecha (se guarda con el proyecto).
+
+Latencia: 36 ms, compensada por el DAW (el efecto va en tiempo con el resto de pistas).
