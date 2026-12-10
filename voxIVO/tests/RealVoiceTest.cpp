@@ -9,6 +9,8 @@
 using namespace voxivo;
 static int fails = 0;
 static void expect (bool ok, const juce::String& what) { std::printf ("  %s %s\n", ok ? "OK   " : "FALLA", what.toRawUTF8()); if (! ok) ++fails; }
+static void expect (bool ok, const char* what) { expect (ok, juce::String::fromUTF8 (what)); }
+static void expect (bool ok, const std::string& what) { expect (ok, juce::String::fromUTF8 (what.c_str())); }
 
 int main (int argc, char** argv)
 {
@@ -89,14 +91,14 @@ int main (int argc, char** argv)
             std::sort (tails.begin(), tails.end());
             const double tail90 = tails.empty() ? 0.0 : tails[(size_t) (tails.size() * 0.9)];
             std::printf ("     %-17s volumen %+.2f dB · agudos >5 kHz %+.1f dB · silencios %.0f dBFS · colas %+.1f dB · %.1f cambios de nota/s\n", c.name, dLevel, dHf, quietOut, tail90, perSec);
-            expect (fin, juce::String (c.name) + ": sin NaN");
-            expect (std::abs (dLevel) < 1.5, juce::String (c.name) + juce::String::fromUTF8 (": mismo volumen que la voz"));
-            expect (dHf > -6.0 && dHf < 4.0, juce::String (c.name) + juce::String::fromUTF8 (": las consonantes conservan su brillo"));
-            expect (quietOut < -45.0, juce::String (c.name) + juce::String::fromUTF8 (": respiraciones y silencios limpios"));
-            expect (tail90 < 8.0, juce::String (c.name) + juce::String::fromUTF8 (": sin colas al acabar las palabras"));
-            expect (perSec < 14.0, juce::String (c.name) + juce::String::fromUTF8 (": las notas no tiemblan (habla: muchas sílabas)"));
+            expect (fin, juce::String::fromUTF8 (c.name) + ": sin NaN");
+            expect (std::abs (dLevel) < 1.5, juce::String::fromUTF8 (c.name) + juce::String::fromUTF8 (": mismo volumen que la voz"));
+            expect (dHf > -6.0 && dHf < 4.0, juce::String::fromUTF8 (c.name) + juce::String::fromUTF8 (": las consonantes conservan su brillo"));
+            expect (quietOut < -45.0, juce::String::fromUTF8 (c.name) + juce::String::fromUTF8 (": respiraciones y silencios limpios"));
+            expect (tail90 < 8.0, juce::String::fromUTF8 (c.name) + juce::String::fromUTF8 (": sin colas al acabar las palabras"));
+            expect (perSec < 14.0, juce::String::fromUTF8 (c.name) + juce::String::fromUTF8 (": las notas no tiemblan (habla: muchas sílabas)"));
             juce::WavAudioFormat wav;
-            juce::File o ("/tmp/voxivo-real-" + f.getFileNameWithoutExtension() + "-" + juce::String (c.name).replaceCharacters (juce::String::fromUTF8 (" −"), "_m") + ".wav");
+            juce::File o ("/tmp/voxivo-real-" + f.getFileNameWithoutExtension() + "-" + juce::String::fromUTF8 (c.name).replaceCharacters (juce::String::fromUTF8 (" −"), "_m") + ".wav");
             o.deleteFile();
             std::unique_ptr<juce::OutputStream> os (o.createOutputStream().release());
             if (auto w = wav.createWriterFor (os, juce::AudioFormatWriterOptions().withSampleRate (sr).withNumChannels (2).withBitsPerSample (24)))

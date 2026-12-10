@@ -103,6 +103,24 @@ private:
     juce::ParameterAttachment att;
 };
 
+// ------------------------------------------------------------------------------------- DETECT (tonalidad)
+// Pastilla con LED: apagada = la tonalidad es la elegida; encendida (LED latiendo) = escuchando para fijarla.
+class DetectButton : public juce::Component, public juce::SettableTooltipClient
+{
+public:
+    DetectButton();
+    void setActive (bool a, float progress);
+    int idealWidth() const;
+    std::function<void()> onClick;
+    void paint (juce::Graphics&) override;
+    void mouseEnter (const juce::MouseEvent&) override { repaint(); }
+    void mouseExit (const juce::MouseEvent&) override { repaint(); }
+    void mouseDown (const juce::MouseEvent&) override { if (onClick) onClick(); }
+private:
+    bool active = false;
+    float progress = 0.0f, phase = 0.0f;
+};
+
 // ------------------------------------------------------------------------------------- presets
 class PresetBar : public juce::Component, public juce::SettableTooltipClient
 {

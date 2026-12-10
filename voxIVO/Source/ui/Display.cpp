@@ -27,15 +27,9 @@ void Display::tick()
     blink += 0.06f; if (blink > juce::MathConstants<float>::twoPi) blink -= juce::MathConstants<float>::twoPi;
 
     // tonalidad
-    const int ks = manualRoot >= 0 ? 2 : (src.keyState.load() == 2 ? 1 : src.keyState.load());
-    const bool minr = manualRoot >= 0 ? manualMinor : src.keyMinor.load() == 1;
-    const juce::String scale = minr ? "MINOR" : "MAJOR";
-    const juce::String root = juce::String::fromUTF8 (noteName (manualRoot >= 0 ? manualRoot : src.keyRoot.load()));
-    learn = src.learn.load();
-    keyState = ks;
     const auto dotSep = juce::String::fromUTF8 (" \xc2\xb7 ");
-    if (ks == 0) keyText = "LISTENING" + dotSep + juce::String (juce::roundToInt (learn * 100.0f)) + " %";
-    else keyText = "KEY " + root + " " + scale + dotSep + (ks == 2 ? "MANUAL" : "AUTO");
+    if (detectingNow) keyText = "DETECTING KEY" + dotSep + juce::String (juce::roundToInt (learn * 100.0f)) + " %";
+    else keyText = "KEY " + juce::String::fromUTF8 (noteName (keyRootSel)) + " " + (keyMinorSel ? "MINOR" : "MAJOR");
 
     // acorde (sólo si ha cambiado)
     const int serial = src.serial.load();
@@ -88,15 +82,15 @@ void Display::paint (juce::Graphics& g)
 
 void Display::paintChord (juce::Graphics& g, juce::Rectangle<float> r)
 {
-    // LED: fijo con la tonalidad decidida, late mientras AUTO escucha
-    const float a = keyState == 0 ? 0.35f + 0.65f * (0.5f + 0.5f * std::sin (blink)) : 1.0f;
+    // LED: fijo con la tonalidad elegida, late mientras DETECT escucha
+    const float a = detectingNow ? 0.35f + 0.65f * (0.5f + 0.5f * std::sin (blink)) : 1.0f;
     led (g, { r.getX() + 3.5f, r.getY() + 7.0f }, 3.5f, a);
     caps (g, keyText, { r.getX() + 15.0f, r.getY(), r.getWidth() + 20, 14.0f }, juce::Justification::centredLeft, dim, 9.5f, 0.24f);
     const float nameY = r.getY() + 32.0f;
     if (chordBase.isEmpty() || src.numNotes.load() == 0)
     {
-        g.setColour (faint); g.setFont (font (F::soraBold, 64.0f, -0.03f));
-        g.drawText (juce::String::fromUTF8 ("\xe2\x80\x94"), juce::Rectangle<float> (r.getX(), nameY, r.getWidth(), 60), juce::Justification::centredLeft, false);
+        g.setColour (faint); g.setFont (font (F::soraLight, 64.0f, -0.03f));
+        g.drawText (juce::String::fromUTF8 ("\xe2\x80\x93"), juce::Rectangle<float> (r.getX(), nameY, r.getWidth(), 60), juce::Justification::centredLeft, false);
         caps (g, "SING TO START", { r.getX(), nameY + 74.0f, r.getWidth(), 16 }, juce::Justification::centredLeft, dim, 10.0f, 0.2f);
         return;
     }

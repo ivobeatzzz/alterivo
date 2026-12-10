@@ -1,4 +1,4 @@
-voxIVO 1.0 — Talkbox y vocoder para voz · IVO Beatz
+voxIVO 1.0.1 — Talkbox y vocoder para voz · IVO Beatz
 https://ivobeatz.com
 
 Convierte tu voz en talkbox o vocoder sin MIDI: voxIVO escucha la nota que cantas, la pone en la
@@ -28,12 +28,15 @@ LOS CONTROLES
 ----------------------------------------
 TALKBOX ↔ VOCODER (el grande)  A la izquierda cálido y hablado (la boca da forma al sintetizador);
                                a la derecha robot con bandas, más ancho.
-KEY   AUTO: escucha unos segundos de voz y fija la tonalidad sola (se guarda con el proyecto).
-            Mientras escucha sólo usa quintas y octavas: nunca suena un acorde equivocado.
-            Pulsa AUTO otra vez para que vuelva a escuchar.
-      MANUAL: eliges nota y MAJ/MIN (al pasar a MANUAL parte de la que había detectado).
+KEY   La tonalidad del tema: nota + MAJ/MIN (al abrirlo, Do menor). Se queda fija: nada cambia solo,
+      ni al mover mandos ni al cambiar de preset. Se guarda con el proyecto.
+      DETECT: si no sabes la tonalidad, pulsa DETECT y canta o reproduce la voz unos segundos. La
+      escucha, la marca en las notas y se apaga sola. Mientras escucha sólo usa quintas y octavas
+      (nunca suena un acorde equivocado). Si eliges una nota mientras escucha, manda la tuya.
 VOICES  SOLO (una voz) · TRIAD · 7TH · RICH (con bajo). La melodía que cantas va siempre arriba;
-        las demás voces, por debajo y dentro de la tonalidad (en mayor I-IV-V, en menor i-iv-VI-VII).
+        las demás voces, por debajo y dentro de la tonalidad. El acorde se mantiene mientras cantas
+        notas suyas y cambia cuando la melodía sale de él, moviendo las voces lo mínimo (como un
+        teclista), así suena a canción y no a acorde nuevo en cada sílaba.
 OCTAVE  El sintetizador una octava más grave (robot grave) o más aguda.
 TONE    Más oscuro o más brillante. El volumen no cambia.
 GLIDE   0 = saltos secos de robot entre notas; más = las notas se deslizan.
@@ -42,6 +45,24 @@ MIX     Cuánto efecto. Al 100 % sólo suena el efecto.
 OUTPUT  Nivel de salida. A 0 dB suena igual de fuerte que tu voz.
 Presets: flechas para pasar, nombre para la lista. No tocan la tonalidad ni OUTPUT.
 Mandos: arrastra arriba/abajo (Mayúsculas = fino), doble clic = valor por defecto, rueda del ratón.
+Los mandos no usan el teclado: las flechas y atajos de Ableton siguen funcionando con el plugin abierto.
 Ventana: agranda o reduce desde la esquina de abajo a la derecha (se guarda con el proyecto).
+
+LOS PRESETS (para temas reales)
+----------------------------------------
+Talkbox Clásico    El tubo de toda la vida: una voz, cálida y hablada. Frases y ganchos de R&B,
+                   funk, reggaetón o trap melódico.
+Talkbox Armonías   Tubo + piano: el talkbox con el acorde debajo. El sonido comercial para
+                   estribillos y puentes.
+Talkbox Grave      Una octava por debajo de tu voz. Para doblar la principal por abajo.
+Coros Robot        Vocoder con acordes de cuatro voces, abierto. Coros y estribillos detrás de la voz.
+Vocoder Pop        Vocoder ancho con bajo: el «muro» de armonías robóticas de pop y electrónica.
+Robot Daft         Robot seco, nota a nota, sin deslizar. Frases cortas y efectos.
+Capa sobre la Voz  El efecto mezclado con tu voz (MIX 40 %). Va directamente en la voz principal para
+                   darle el toque robótico y armónico sin perder la voz.
+Ad-libs Robot      Una octava por encima. Para ad-libs y respuestas en la pista de ad-libs.
+Truco: para estribillos, duplica la voz, pon Talkbox Armonías o Coros Robot en la copia y bájala
+con el fader por debajo de la principal.
+
 
 Latencia: 36 ms, compensada por el DAW (el efecto va en tiempo con el resto de pistas).

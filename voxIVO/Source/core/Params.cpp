@@ -24,14 +24,13 @@ AudioProcessorValueTreeState::ParameterLayout createLayout()
     p.push_back (std::make_unique<AudioParameterFloat> (ParameterID { id::output, 1 }, "Output", NormalisableRange<float> (-12.0f, 12.0f, 0.1f), 0.0f,
                                                         AudioParameterFloatAttributes().withLabel ("dB").withStringFromValueFunction ([] (float v, int)
                                                         { return (v > 0.04f ? "+" : "") + String (v, 1) + " dB"; })));
-    p.push_back (std::make_unique<AudioParameterChoice> (ParameterID { id::keyMode, 1 }, "Key Mode", StringArray { "AUTO", "MANUAL" }, 0));
     StringArray roots; for (int i = 0; i < 12; ++i) roots.add (String::fromUTF8 (noteName (i)));
-    p.push_back (std::make_unique<AudioParameterChoice> (ParameterID { id::keyRoot, 1 }, "Key", roots, 5));
+    p.push_back (std::make_unique<AudioParameterChoice> (ParameterID { id::keyRoot, 1 }, "Key", roots, 0));
     p.push_back (std::make_unique<AudioParameterChoice> (ParameterID { id::keyScale, 1 }, "Scale", StringArray { "MAJ", "MIN" }, 1));
     return { p.begin(), p.end() };
 }
 
-EngineParams readParams (const AudioProcessorValueTreeState& s)
+EngineParams readParams (const AudioProcessorValueTreeState& s, bool detecting)
 {
     auto v = [&] (const char* pid) { return s.getRawParameterValue (pid)->load(); };
     EngineParams e;
@@ -43,7 +42,7 @@ EngineParams readParams (const AudioProcessorValueTreeState& s)
     e.mix = v (id::mix) / 100.0f;
     e.octave = std::clamp ((int) std::lround (v (id::octave)), 0, 2) - 1;
     e.outDb = v (id::output);
-    e.autoKey = v (id::keyMode) < 0.5f;
+    e.autoKey = detecting;
     e.manualKey = { std::clamp ((int) std::lround (v (id::keyRoot)), 0, 11), v (id::keyScale) > 0.5f };
     return e;
 }
@@ -59,8 +58,8 @@ String helpFor (const String& pid)
     if (pid == id::mix)      return u ("Cuánto efecto. Al 100 % sólo suena el efecto (recomendado en una pista duplicada).");
     if (pid == id::octave)   return u ("El sintetizador una octava más grave (robot grave) o más aguda.");
     if (pid == id::output)   return u ("Nivel de salida. A 0 dB el efecto suena igual de fuerte que tu voz.");
-    if (pid == id::keyMode)  return u ("AUTO: escucha unos segundos de voz y fija la tonalidad sola (se guarda con el proyecto). Pulsa AUTO otra vez para volver a escuchar. MANUAL: la eliges tú.");
-    if (pid == id::keyRoot || pid == id::keyScale) return u ("Tonalidad del tema (en MANUAL).");
+    if (pid == "detect")     return u ("¿No sabes la tonalidad? Pulsa DETECT y canta (o reproduce la voz) unos segundos: la pone sola y se queda fija. Mientras escucha sólo usa quintas y octavas, que encajan en cualquier tonalidad.");
+    if (pid == id::keyRoot || pid == id::keyScale) return u ("Tonalidad del tema. Se queda fija: sólo cambia si la cambias tú (o con DETECT).");
     return {};
 }
 } // namespace voxivo

@@ -155,33 +155,80 @@ int main()
         expect (wrong == 0, fmt ("el motor elige la nota correcta en las %.0f notas", (double) mel.size()));
     }
 
-    std::printf ("\n== 2. Acordes: suenan las notas del acorde (TRIAD / 7TH / RICH)\n");
+    std::printf ("\n== 2. Acordes: suenan sus notas, encajan con la melodía y cambian como en una canción\n");
     for (Voices vv : { Voices::triad, Voices::seventh, Voices::rich })
     {
         auto p = base; p.voices = vv; p.morph = 0.6f;
-        auto o = run (voice, p);
-        // nota 4 (C5, 0,7 s): acorde esperado
+        VoxEngine e;
+        // registro de los acordes que publica el motor (lo que enseña la pantalla) y cuándo
+        struct Seen { double t; std::vector<int> notes; int melody, root; };
+        std::vector<Seen> seen; int lastSerial = -1;
+        auto o = run (voice, p, 128, [&] (EngineParams&, double t)
+        {
+            const int s2 = e.display.serial.load();
+            if (s2 == lastSerial) return;
+            lastSerial = s2;
+            Seen x { t, {}, e.display.melody.load(), e.display.root.load() };
+            for (int i = 0; i < e.display.numNotes.load(); ++i) x.notes.push_back (e.display.notes[(size_t) i].load());
+            seen.push_back (x);
+        }, false, &e);
+        // (a) en mitad de la nota 4 (C5, 0,7 s), la energía está en las notas del acorde que suena
         const auto& nt = mel[3];
-        const Chord c = buildChord (midiExpected (nt.midi, fm), fm, true, vv);
-        const int a = (int) ((nt.t0 + 0.2) * sr) + o.lat;
-        auto sp = spectrum (o.l, a, 14);   // 16384 puntos: 2,9 Hz por bin
+        const double tm = nt.t0 + 0.2;
+        std::vector<int> cn; for (auto& x : seen) if (x.t <= tm - (double) o.lat / sr) cn = x.notes;
+        const int a = (int) (tm * sr) + o.lat;
+        auto sp = spectrum (o.l, a, 14);
         double inNotes = 0, total = 0;
         for (size_t k = 3; k < sp.size() && k * sr / 16384 < 2000; ++k)
         {
             const double hz = k * sr / 16384, pwr = (double) sp[k] * sp[k];
             total += pwr;
             bool hit = false;
-            for (int nn : c.notes)
+            for (int nn : cn)
                 for (int h = 1; h <= 8 && ! hit; ++h)
-                {
-                    const double f = h * 440.0 * std::pow (2.0, (nn - 69) / 12.0);
-                    if (std::abs (12 * std::log2 (hz / f)) < 0.3) hit = true;
-                }
+                    if (std::abs (12 * std::log2 (hz / (h * 440.0 * std::pow (2.0, (nn - 69) / 12.0)))) < 0.3) hit = true;
             if (hit) inNotes += pwr;
         }
         const char* names[] = { "SOLO", "TRIAD", "7TH", "RICH" };
-        const double frac = inNotes / std::max (1e-20, total);
-        expect (frac > 0.85, std::string (names[(int) vv]) + fmt (": el %.1f %% de la energía (hasta 2 kHz) está en las notas del acorde y sus armónicos", frac * 100));
+        expect (inNotes / std::max (1e-20, total) > 0.85, std::string (names[(int) vv]) + fmt (": el %.1f %% de la energía está en las notas del acorde que suena", 100 * inNotes / std::max (1e-20, total)));
+        // (b) cada acorde contiene la nota que cantas y todas sus notas son de la tonalidad
+        bool inKey = true, hasMel = true;
+        for (auto& x : seen)
+        {
+            if (x.notes.empty()) continue;   // estado inicial (aún no se ha cantado)
+            bool m = false;
+            for (int nn : x.notes) { if (degreeOf (pc (nn), fm) < 0) inKey = false; if (pc (nn) == pc (x.melody)) m = true; }
+            if (! m) hasMel = false;
+        }
+        expect (inKey && hasMel, std::string (names[(int) vv]) + ": todos los acordes son de Fa menor y llevan la nota que cantas");
+        // (c) el acorde se queda mientras la melodía siga dentro de él (F → A♭ → C sobre Fa menor no cambia nada)
+        //     y, cuando cambia, las voces de abajo se mueven poco (como un pianista, sin saltos) y sin quitar ni poner voces
+        int needless = 0, changes = 0, countJumps = 0; double move = 0, worstMove = 0;
+        const Seen* prev = nullptr;
+        for (auto& x : seen)
+        {
+            if (x.notes.empty()) continue;
+            if (prev != nullptr && x.notes != prev->notes)
+            {
+                bool had = false; for (int nn : prev->notes) if (pc (nn) == pc (x.melody)) had = true;
+                if (had && x.root != prev->root && x.notes.size() == prev->notes.size()) ++needless;
+                if (x.root != prev->root) ++changes;
+                if (x.notes.size() != prev->notes.size()) ++countJumps;
+                // movimiento de las voces de abajo (sin la melodía): cada voz va a la nota más cercana del acorde nuevo
+                double mv = 0; int nv = 0;
+                for (size_t i = 0; i + 1 < prev->notes.size(); ++i)
+                {
+                    int best = 99; for (size_t j = 0; j + 1 < x.notes.size(); ++j) best = std::min (best, std::abs (x.notes[j] - prev->notes[i]));
+                    if (best < 99) { mv += best; ++nv; }
+                }
+                if (nv > 0) { move += mv / nv; worstMove = std::max (worstMove, mv / nv); }
+            }
+            prev = &x;
+        }
+        const double avgMove = changes > 0 ? move / std::max (1, (int) seen.size() - 2) : 0;
+        expect (needless == 0, std::string (names[(int) vv]) + fmt (": el acorde sólo cambia cuando la melodía sale de él (%.0f cambios de más; %.0f cambios en %.0f notas)", needless, changes, (double) mel.size()));
+        expect (avgMove <= 3.0 && worstMove <= 7.0, std::string (names[(int) vv]) + fmt (": las voces de abajo se mueven poco al cambiar (media %.1f semitonos, el peor %.1f)", avgMove, worstMove));
+        expect (countJumps <= 1, std::string (names[(int) vv]) + fmt (": no aparecen ni desaparecen voces al cambiar de acorde (%.0f veces)", countJumps));
     }
 
     std::printf ("\n== 3. Tonalidad AUTO: la descubre sola cantando\n");

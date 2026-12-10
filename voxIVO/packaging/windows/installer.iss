@@ -3,7 +3,7 @@
 ; Resultado:       dist\voxIVO-Windows-Instalador.exe
 
 #define AppName    "voxIVO"
-#define AppVersion "1.0.0"
+#define AppVersion "1.0.1"
 #define Publisher  "IVO Beatz"
 #define BuildDir   "..\..\build\VoxIvo_artefacts\Release\VST3"
 

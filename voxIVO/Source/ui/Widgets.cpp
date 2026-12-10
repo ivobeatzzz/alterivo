@@ -202,7 +202,9 @@ juce::Rectangle<int> LookAndFeel::getTooltipBounds (const juce::String& text, ju
 Knob::Knob (juce::RangedAudioParameter& p, juce::String l, bool b)
     : param (p), att (p, [this] (float v) { norm = param.convertTo0to1 (v); repaint(); if (onValue) onValue(); }), label (std::move (l)), big (b)
 {
-    setWantsKeyboardFocus (true);
+    // sin foco de teclado: la barra espaciadora, las flechas y los atajos siguen siendo de Ableton
+    setWantsKeyboardFocus (false);
+    setMouseClickGrabsKeyboardFocus (false);
     setMouseCursor (juce::MouseCursor::UpDownResizeCursor);
     setTitle (big ? "Talkbox / Vocoder" : label);
     att.sendInitialUpdate();
@@ -297,7 +299,8 @@ bool Knob::keyPressed (const juce::KeyPress& k)
 // ------------------------------------------------------------------------------------- conmutador
 Segmented::Segmented (juce::StringArray n, Style s) : names (std::move (n)), style (s)
 {
-    setWantsKeyboardFocus (true);
+    setWantsKeyboardFocus (false);
+    setMouseClickGrabsKeyboardFocus (false);
     setMouseCursor (juce::MouseCursor::PointingHandCursor);
 }
 juce::Font Segmented::itemFont() const { return style == Style::key ? font (F::manX, 11.0f, 0.05f) : font (F::manX, 10.0f, 0.12f); }
@@ -390,7 +393,53 @@ ChoiceSegmented::ChoiceSegmented (juce::RangedAudioParameter& p, juce::StringArr
 }
 
 // ------------------------------------------------------------------------------------- presets
-PresetBar::PresetBar() { setMouseCursor (juce::MouseCursor::PointingHandCursor); setTitle ("Preset"); }
+PresetBar::PresetBar()
+{
+    setWantsKeyboardFocus (false);
+    setMouseClickGrabsKeyboardFocus (false);
+    setMouseCursor (juce::MouseCursor::PointingHandCursor);
+    setTitle ("Preset");
+}
+
+// ------------------------------------------------------------------------------------- DETECT
+DetectButton::DetectButton()
+{
+    setWantsKeyboardFocus (false);
+    setMouseClickGrabsKeyboardFocus (false);
+    setMouseCursor (juce::MouseCursor::PointingHandCursor);
+    setTitle ("Detect key");
+}
+void DetectButton::setActive (bool a, float p)
+{
+    if (a) phase += 0.09f;
+    if (a != active || (a && std::abs (p - progress) > 0.004f) || a) { active = a; progress = p; repaint(); }
+}
+int DetectButton::idealWidth() const
+{
+    return (int) std::ceil (textWidth (font (F::manX, 10.0f, 0.12f), "DETECT") + 28.0f + 13.0f + 8.0f);
+}
+void DetectButton::paint (juce::Graphics& g)
+{
+    const auto b = getLocalBounds().toFloat();
+    g.setColour (screen); g.fillRoundedRectangle (b, b.getHeight() * 0.5f);
+    g.setColour (edge); g.drawRoundedRectangle (b.reduced (0.5f), b.getHeight() * 0.5f - 0.5f, 1.0f);
+    const auto r = b.reduced (4.0f);
+    const bool hot = isMouseOver();
+    if (active)
+    {
+        juce::Path p; p.addRoundedRectangle (r, r.getHeight() * 0.5f);
+        cachedShadow (g, p, juce::Colours::black.withAlpha (0.45f), 3, { 0, 2 });
+        g.setColour (pill); g.fillPath (p);
+        // progreso de la escucha: una línea fina lima bajo el texto
+        g.setColour (theme::led.withAlpha (0.7f));
+        g.fillRoundedRectangle (r.getX() + 14.0f, r.getBottom() - 6.0f, (r.getWidth() - 28.0f) * juce::jlimit (0.0f, 1.0f, progress), 1.5f, 0.75f);
+    }
+    const float a = active ? 0.35f + 0.65f * (0.5f + 0.5f * std::sin (phase)) : (hot ? 0.55f : 0.25f);
+    led (g, { r.getX() + 16.5f, r.getCentreY() }, 2.5f, a);
+    g.setColour (active || hot ? ink : dim);
+    g.setFont (font (F::manX, 10.0f, 0.12f));
+    g.drawText ("DETECT", r.withTrimmedLeft (13.0f), juce::Justification::centred, false);
+}
 int PresetBar::zoneAt (juce::Point<float> p) const
 {
     if (p.x < 40) return 0;
@@ -433,7 +482,8 @@ void PresetBar::mouseDown (const juce::MouseEvent& e)
 OutputSlider::OutputSlider (juce::RangedAudioParameter& p)
     : param (p), att (p, [this] (float v) { norm = param.convertTo0to1 (v); repaint(); })
 {
-    setWantsKeyboardFocus (true);
+    setWantsKeyboardFocus (false);
+    setMouseClickGrabsKeyboardFocus (false);
     setMouseCursor (juce::MouseCursor::LeftRightResizeCursor);
     setTitle ("Output");
     att.sendInitialUpdate();

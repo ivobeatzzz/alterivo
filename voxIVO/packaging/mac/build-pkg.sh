@@ -3,7 +3,7 @@
 # Uso: bash packaging/mac/build-pkg.sh [versión]
 set -euo pipefail
 
-VERSION="${1:-1.0.0}"
+VERSION="${1:-1.0.1}"
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 ART="$ROOT/build/VoxIvo_artefacts/Release"
 WORK="$ROOT/build/pkg"
@@ -42,7 +42,10 @@ pkgbuild --root "$WORK/au" \
          --version "$VERSION" \
          "$WORK/out/voxIVO-AU.pkg"
 
-productbuild --distribution "$ROOT/packaging/mac/distribution.xml" \
+# la versión de los componentes también en la distribución (el instalador la enseña y la usa al actualizar)
+sed "s/pkg-ref id=\"\([^\"]*\)\" version=\"[0-9.]*\"/pkg-ref id=\"\1\" version=\"$VERSION\"/" \
+    "$ROOT/packaging/mac/distribution.xml" > "$WORK/distribution.xml"
+productbuild --distribution "$WORK/distribution.xml" \
              --resources "$ROOT/packaging/mac/resources" \
              --package-path "$WORK/out" \
              "$DIST/voxIVO-Mac-Instalador.pkg"

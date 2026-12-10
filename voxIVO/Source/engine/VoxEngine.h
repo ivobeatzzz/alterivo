@@ -44,7 +44,7 @@ struct Display
     std::array<std::atomic<float>, kCurve> curveDb;     // envolvente LPC (dB)
     std::array<std::atomic<int>, kMaxNotes> notes;
     std::atomic<int> numNotes { 0 }, root { 0 }, quality { 3 }, flags { 0 }, melody { -1 };
-    std::atomic<int> keyRoot { 5 }, keyMinor { 1 }, keyState { 0 };   // 0 escuchando, 1 detectada (AUTO), 2 manual
+    std::atomic<int> keyRoot { 5 }, keyMinor { 1 }, keyState { 0 };   // 0 escuchando (DETECT), 1 detectada, 2 elegida a mano
     std::atomic<float> learn { 0.0f }, inputDb { -120.0f }, activity { 0.0f };
     std::atomic<int> serial { 0 };
     Display()
@@ -64,8 +64,8 @@ public:
     int latency() const { return pitchDelay + N - 1; }
 
     void setParams (const EngineParams& p) { params = p; }
-    // AUTO: volver a escuchar la tonalidad (desde el hilo de la interfaz: se aplica en el de audio)
-    void relearnKey() { relearnRequest.store (true); }
+    // DETECT: volver a escuchar la tonalidad (desde el hilo de la interfaz: se aplica en el de audio)
+    void relearnKey() { learnedValid.store (false); relearnRequest.store (true); }
     // tonalidad aprendida (para guardarla con el proyecto) y su restauración
     bool hasLearnedKey() const { return learnedValid.load(); }
     Key learnedKey() const { return { learnedRoot.load(), learnedMinor.load() }; }

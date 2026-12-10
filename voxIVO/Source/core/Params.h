@@ -13,7 +13,6 @@ inline constexpr const char* width   = "width";
 inline constexpr const char* mix     = "mix";
 inline constexpr const char* octave  = "octave";    // −1 · 0 · +1
 inline constexpr const char* output  = "output";
-inline constexpr const char* keyMode = "keyMode";   // AUTO · MANUAL
 inline constexpr const char* keyRoot = "keyRoot";   // C … B
 inline constexpr const char* keyScale = "keyScale"; // MAJ · MIN
 } // namespace voxivo::id
@@ -21,6 +20,7 @@ inline constexpr const char* keyScale = "keyScale"; // MAJ · MIN
 namespace voxivo
 {
 juce::AudioProcessorValueTreeState::ParameterLayout createLayout();
-EngineParams readParams (const juce::AudioProcessorValueTreeState&);
+// detecting: el botón DETECT está escuchando la tonalidad (no es un parámetro: no se automatiza)
+EngineParams readParams (const juce::AudioProcessorValueTreeState&, bool detecting);
 juce::String helpFor (const juce::String& pid);   // texto de ayuda (tooltip) de cada control
 } // namespace voxivo

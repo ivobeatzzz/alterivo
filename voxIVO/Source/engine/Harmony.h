@@ -6,7 +6,7 @@
 //    encaja con los beats habituales: en mayor I · IV · V, en menor i · iv · VI · VII. Nunca disminuidos.
 //  · Una voz a un semitono por debajo de la melodía (choque de segunda menor) baja una octava: el color del
 //    acorde se mantiene y no hay roce.
-//  · Mientras AUTO aún escucha la tonalidad, sólo se usan quintas y octavas (válidas en cualquier tonalidad):
+//  · Mientras DETECT aún escucha la tonalidad, sólo se usan quintas y octavas (válidas en cualquier tonalidad):
 //    nunca suena un acorde equivocado.
 #pragma once
 #include <algorithm>
@@ -97,6 +97,7 @@ struct Chord
     int quality = 0;          // 0 mayor, 1 menor, 2 quinta (sin tercera: tonalidad aún desconocida), 3 sólo la nota
     bool seventh = false, maj7 = false, add9 = false;
     int melody = 60;
+    int rootDegree = -1;      // grado de la escala de la raíz (−1: sin tonalidad o SOLO)
     bool operator== (const Chord& o) const { return notes == o.notes; }
 };
 
@@ -148,7 +149,20 @@ inline void spreadClusters (NoteList& v, int melody)
     v.sortUnique();
 }
 
-inline Chord buildChord (int melody, const Key& k, bool keyKnown, Voices voices)
+// ¿La nota (clase de nota) pertenece al acorde diatónico sobre ese grado? (con la séptima si se usa)
+// Con withNinth también vale la novena (si es mayor: Fm con Sol arriba es Fm9 y suena bien; Do con Re♭ rasca).
+inline bool chordHas (int rootDegree, const Key& k, bool withSeventh, int pitchClass, bool withNinth = false)
+{
+    if (rootDegree < 0) return false;
+    if (diatonicChord (rootDegree, k, withSeventh, false).contains (pc (pitchClass))) return true;
+    if (! withNinth) return false;
+    const auto n = diatonicChord (rootDegree, k, false, true);
+    return n[3] == pc (pitchClass) && pc (n[3] - n[0]) == 2;
+}
+
+// keepRootDegree: el acorde que suena ahora. Si la nota nueva pertenece a él, el acorde SE MANTIENE (sólo se
+// mueven las voces): así cambia como en una canción, cuando la melodía sale del acorde, no en cada nota.
+inline Chord buildChord (int melody, const Key& k, bool keyKnown, Voices voices, int keepRootDegree = -1)
 {
     Chord c;
     c.melody = melody;
@@ -169,8 +183,9 @@ inline Chord buildChord (int melody, const Key& k, bool keyKnown, Voices voices)
     }
     int deg = degreeOf (pc (melody), k);
     if (deg < 0) deg = degreeOf (pc (nearestScaleNote (melody, k)), k);
-    const int rd = chordRootDegree (deg, k.minor);
     const bool sev = voices == Voices::seventh || voices == Voices::rich;
+    const int rd = chordHas (keepRootDegree, k, sev, melody, sev) ? keepRootDegree : chordRootDegree (deg, k.minor);
+    c.rootDegree = rd;
     const auto pcs = diatonicChord (rd, k, sev, false);
     c.root = pcs[0];
     c.quality = ((pcs[1] - pcs[0] + 12) % 12) == 3 ? 1 : 0;
@@ -198,6 +213,7 @@ inline Chord buildChord (int melody, const Key& k, bool keyKnown, Voices voices)
     }
     // novena donde no roce con ninguna voz (en 7TH sustituye a una séptima que rascaba: «add9»)
     const int ninthPc = diatonicChord (rd, k, false, true)[3];
+    if (pc (melody) == ninthPc) c.add9 = true;   // la melodía es la novena del acorde que se mantiene
     auto placeNinth = [&]
     {
         if (c.add9 || pc (melody) == ninthPc) return;
@@ -220,6 +236,39 @@ inline Chord buildChord (int melody, const Key& k, bool keyKnown, Voices voices)
         int bass = lowest - 5; while (pc (bass) != c.root) --bass;
         while (bass < 36 && bass + 12 <= lowest - 3) bass += 12;
         if (bass >= 31) v.insertFront (bass);
+        // siempre el mismo número de voces (bajo + 3 + melodía): si sobra una, se quita una nota doblada de en medio;
+        // si falta (la novena o la séptima no cabían limpias), se dobla la quinta o la fundamental en un hueco.
+        // Así el pad no gana ni pierde cuerpo entre acordes.
+        constexpr int richSize = 5;
+        while (v.size() + 1 > richSize)
+        {
+            int drop = -1;
+            for (int i = v.size() - 1; i >= 1 && drop < 0; --i)   // el bajo (0) no se toca
+            {
+                int same = pc (v[i]) == pc (melody) ? 1 : 0;
+                for (int j = 0; j < v.size(); ++j) if (j != i && pc (v[j]) == pc (v[i])) ++same;
+                if (same > 0) drop = i;
+            }
+            if (drop < 0) break;
+            v.eraseAt (drop);
+        }
+        for (int fill = 0; fill < 3 && v.size() + 1 < richSize; ++fill)
+        {
+            bool placed = false;
+            for (int which : { 2, 0, 1 })
+            {
+                for (int n = melody - 3; n >= 43 && ! placed; --n)
+                {
+                    if (pc (n) != pcs[which] || n == melody) continue;
+                    const int room = n < 52 ? 5 : 3;   // abajo, más separación (si no, emborrona)
+                    bool ok = (melody - n) % 12 != 1;
+                    for (int x : v) if (x == n || std::abs (x - n) < room || std::abs (x - n) % 12 == 1) ok = false;
+                    if (ok) { v.push_back (n); v.sortUnique(); placed = true; }
+                }
+                if (placed) break;
+            }
+            if (! placed) break;
+        }
     }
     v.push_back (melody);
     c.notes = v;

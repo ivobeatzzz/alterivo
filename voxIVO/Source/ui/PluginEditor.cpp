@@ -25,7 +25,6 @@ VoxIvoEditor::VoxIvoEditor (VoxIvoProcessor& p)
       width (P (p, id::width), "WIDTH", false),
       mix (P (p, id::mix), "MIX", false),
       output (P (p, id::output)),
-      keyModeAtt (P (p, id::keyMode), [this] (float) { syncKeyRow(); }),
       keyRootAtt (P (p, id::keyRoot), [this] (float) { syncKeyRow(); }),
       keyScaleAtt (P (p, id::keyScale), [this] (float) { syncKeyRow(); })
 {
@@ -33,7 +32,7 @@ VoxIvoEditor::VoxIvoEditor (VoxIvoProcessor& p)
     content.setLookAndFeel (&lnf);
     tips.setLookAndFeel (&lnf);
     addAndMakeVisible (content);
-    for (juce::Component* c : std::initializer_list<juce::Component*> { &display, &presets, &keyMode, &keyRoot, &keyScale, &voices, &octave,
+    for (juce::Component* c : std::initializer_list<juce::Component*> { &display, &presets, &detect, &keyRoot, &keyScale, &voices, &octave,
                                                                         &tone, &glide, &morph, &width, &mix, &output })
         content.addAndMakeVisible (c);
 
@@ -41,39 +40,22 @@ VoxIvoEditor::VoxIvoEditor (VoxIvoProcessor& p)
     tone.setTooltip (helpFor (id::tone)); glide.setTooltip (helpFor (id::glide)); morph.setTooltip (helpFor (id::morph));
     width.setTooltip (helpFor (id::width)); mix.setTooltip (helpFor (id::mix)); output.setTooltip (helpFor (id::output));
     voices.setTooltip (helpFor (id::voices)); octave.setTooltip (helpFor (id::octave));
-    keyMode.setTooltip (helpFor (id::keyMode)); keyRoot.setTooltip (helpFor (id::keyRoot)); keyScale.setTooltip (helpFor (id::keyScale));
+    detect.setTooltip (helpFor ("detect")); keyRoot.setTooltip (helpFor (id::keyRoot)); keyScale.setTooltip (helpFor (id::keyScale));
     presets.setTooltip (juce::String::fromUTF8 ("Presets de fábrica. Flechas: anterior / siguiente. Nombre: lista completa. No tocan la tonalidad."));
     morph.onValue = [this] { display.setMorph (morph.getNormalised()); content.repaint (morph.getBounds().withHeight (260).expanded (60, 0)); };
     display.setMorph (morph.getNormalised());
 
-    // tonalidad: AUTO otra vez = volver a escuchar; al pasar a MANUAL se parte de la tonalidad detectada
-    keyMode.onPick = [this] (int i)
-    {
-        const bool isAuto = proc.apvts.getRawParameterValue (id::keyMode)->load() < 0.5f;
-        if (i == 0)
-        {
-            if (isAuto) proc.relearnKey();
-            else keyModeAtt.setValueAsCompleteGesture (0.0f);
-        }
-        else if (isAuto)
-        {
-            const auto k = proc.shownKey();
-            if (proc.engine.display.keyState.load() == 1)
-            {
-                keyRootAtt.setValueAsCompleteGesture ((float) k.root);
-                keyScaleAtt.setValueAsCompleteGesture (k.minor ? 1.0f : 0.0f);
-            }
-            keyModeAtt.setValueAsCompleteGesture (1.0f);
-        }
-    };
-    keyRoot.onPick = [this] (int i) { keyRootAtt.setValueAsCompleteGesture ((float) i); };
-    keyScale.onPick = [this] (int i) { keyScaleAtt.setValueAsCompleteGesture ((float) i); };
+    // tonalidad: KEY y MAJ/MIN siempre a mano; DETECT la escucha una vez y la deja fija. Elegir una nota o
+    // MAJ/MIN cancela la escucha. Nada más la cambia.
+    detect.onClick = [this] { proc.startDetect(); syncKeyRow(); };
+    keyRoot.onPick = [this] (int i) { proc.stopDetect(); keyRootAtt.setValueAsCompleteGesture ((float) i); syncKeyRow(); };
+    keyScale.onPick = [this] (int i) { proc.stopDetect(); keyScaleAtt.setValueAsCompleteGesture ((float) i); syncKeyRow(); };
 
     presets.setName (proc.presetName);
     presets.onStep = [this] (int s) { stepPreset (s); };
     presets.onMenu = [this] { showPresetMenu(); };
 
-    keyModeAtt.sendInitialUpdate(); keyRootAtt.sendInitialUpdate(); keyScaleAtt.sendInitialUpdate();
+    keyRootAtt.sendInitialUpdate(); keyScaleAtt.sendInitialUpdate();
     layoutContent();
 
     // ventana escalable con la esquina, manteniendo la proporción (60 % … 160 %)
@@ -108,15 +90,15 @@ void VoxIvoEditor::layoutContent()
 {
     display.setBounds (44, 106, 812, 196);
     presets.setBounds (kW - 44 - 300, 34, 300, 46);
-    // fila de la tonalidad: «KEY» + AUTO/MANUAL + 12 notas + MAJ/MIN, centrada
+    // fila de la tonalidad: «KEY» + DETECT + 12 notas + MAJ/MIN, centrada
     {
         const int capW = 26, h = 40;
-        const int wMode = keyMode.idealWidth(), wRoot = keyRoot.idealWidth(), wScale = keyScale.idealWidth();
+        const int wMode = detect.idealWidth(), wRoot = keyRoot.idealWidth(), wScale = keyScale.idealWidth();
         const int total = capW + 14 + wMode + 12 + wRoot + 12 + wScale;
         int x = (kW - total) / 2;
         keyRowArea = { x, 318, capW, h };
         x += capW + 14;
-        keyMode.setBounds (x, 318, wMode, h); x += wMode + 12;
+        detect.setBounds (x, 318, wMode, h); x += wMode + 12;
         keyRoot.setBounds (x, 318, wRoot, h); x += wRoot + 12;
         keyScale.setBounds (x, 318, wScale, h);
     }
@@ -189,30 +171,20 @@ void VoxIvoEditor::paintOver (juce::Graphics& g)
 
 void VoxIvoEditor::syncKeyRow()
 {
-    const bool isAuto = proc.apvts.getRawParameterValue (id::keyMode)->load() < 0.5f;
-    keyMode.setSelected (isAuto ? 0 : 1);
-    keyRoot.setEnabled (! isAuto);
-    keyScale.setEnabled (! isAuto);
-    if (! isAuto)
-    {
-        keyRoot.setSelected ((int) std::lround (proc.apvts.getRawParameterValue (id::keyRoot)->load()));
-        keyScale.setSelected (proc.apvts.getRawParameterValue (id::keyScale)->load() > 0.5f ? 1 : 0);
-    }
+    const bool det = proc.isDetecting();
+    const int root = (int) std::lround (proc.apvts.getRawParameterValue (id::keyRoot)->load());
+    const bool minor = proc.apvts.getRawParameterValue (id::keyScale)->load() > 0.5f;
+    // mientras DETECT escucha no se marca ninguna nota (aún no hay tonalidad); después, la elegida
+    keyRoot.setSelected (det ? -1 : root);
+    keyScale.setSelected (det ? -1 : (minor ? 1 : 0));
+    detect.setActive (det, proc.detectProgress());
+    display.setKey (root, minor, det, proc.detectProgress());
 }
 
 void VoxIvoEditor::timerCallback()
 {
-    if (proc.apvts.getRawParameterValue (id::keyMode)->load() > 0.5f)
-        display.setManualKey ((int) std::lround (proc.apvts.getRawParameterValue (id::keyRoot)->load()), proc.apvts.getRawParameterValue (id::keyScale)->load() > 0.5f);
-    else display.clearManualKey();
+    syncKeyRow();
     display.tick();
-    // en AUTO las notas muestran la tonalidad detectada (o nada mientras escucha)
-    if (proc.apvts.getRawParameterValue (id::keyMode)->load() < 0.5f)
-    {
-        const bool locked = proc.engine.display.keyState.load() == 1;
-        keyRoot.setSelected (locked ? proc.engine.display.keyRoot.load() : -1);
-        keyScale.setSelected (locked ? proc.engine.display.keyMinor.load() : -1);
-    }
     presets.setName (proc.presetName);
 }
 
@@ -228,7 +200,7 @@ void VoxIvoEditor::showPresetMenu()
     juce::PopupMenu m;
     m.setLookAndFeel (&lnf);
     const auto& list = factoryPresets();
-    for (int i = 0; i < (int) list.size(); ++i) m.addItem (i + 1, list[(size_t) i].name, true, i == proc.currentPreset);
+    for (int i = 0; i < (int) list.size(); ++i) m.addItem (i + 1, juce::String::fromUTF8 (list[(size_t) i].name), true, i == proc.currentPreset);
     juce::Component::SafePointer<VoxIvoEditor> safe (this);
     m.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (&presets).withMinimumWidth (presets.getWidth()),
                      [safe] (int r) { if (safe != nullptr && r > 0) { safe->proc.loadPreset (r - 1); safe->presets.setName (safe->proc.presetName); } });

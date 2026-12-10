@@ -1,5 +1,5 @@
 // voxIVO — PROCESADOR. Pasa los parámetros al motor, informa la latencia al DAW y guarda con el proyecto
-// los ajustes, la tonalidad que AUTO ha aprendido y el tamaño de la ventana.
+// los ajustes, la tonalidad (KEY + MAJ/MIN) y el tamaño de la ventana.
 #pragma once
 #include <juce_audio_processors/juce_audio_processors.h>
 #include "core/Params.h"
@@ -8,7 +8,7 @@
 
 namespace voxivo
 {
-class VoxIvoProcessor : public juce::AudioProcessor
+class VoxIvoProcessor : public juce::AudioProcessor, private juce::Timer
 {
 public:
     VoxIvoProcessor();
@@ -46,11 +46,18 @@ public:
     int currentPreset = 0;
 
     void loadPreset (int index);
-    void relearnKey() { engine.relearnKey(); }
-    // la tonalidad que se ve ahora (aprendida o elegida) para pasar de AUTO a MANUAL sin perderla
-    Key shownKey() const { return { engine.display.keyRoot.load(), engine.display.keyMinor.load() == 1 }; }
+
+    // Tonalidad: siempre la eligen KEY y MAJ/MIN. DETECT escucha una vez, la escribe en esos dos parámetros y se
+    // apaga solo; nada más la cambia (ni presets, ni el resto de mandos, ni el teclado).
+    void startDetect();
+    void stopDetect() { detecting = false; }
+    bool isDetecting() const { return detecting.load(); }
+    float detectProgress() const { return engine.display.learn.load(); }
 
 private:
+    void timerCallback() override;
+    void setParamValue (const char* pid, float value);
+    std::atomic<bool> detecting { false };
     std::vector<float> bypassRing; int bypassPos = 0, bypassLen = 0;
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (VoxIvoProcessor)
 };

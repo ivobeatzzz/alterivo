@@ -8,7 +8,7 @@ constexpr double kPi = 3.14159265358979323846;
 inline float smoothstep (float a, float b, float x) { const float t = std::clamp ((x - a) / (b - a), 0.0f, 1.0f); return t * t * (3.0f - 2.0f * t); }
 inline float dbToGain (float db) { return std::pow (10.0f, db * 0.05f); }
 inline float gainToDb (float g) { return 20.0f * std::log10 (std::max (g, 1e-9f)); }
-constexpr double kLearnSeconds = 6.0;   // segundos de notas cantadas para fijar la tonalidad en AUTO
+constexpr double kLearnSeconds = 6.0;   // segundos de notas cantadas para fijar la tonalidad con DETECT
 } // namespace
 
 VoxEngine::VoxEngine() { prepare (48000.0, 512); }
@@ -218,7 +218,10 @@ void VoxEngine::analysePitch() noexcept
             if (std::abs (m - target) > 0.72)
             {
                 if (cand == pending) ++pendingHops; else { pending = cand; pendingHops = 1; }
-                if (pendingHops >= 2 || std::abs (cand - target) >= 3) { target = cand; pending = -1; pendingHops = 0; }
+                // un salto de casi una octava casi siempre es un error del detector al cambiar de nota (sale la
+                // octava de abajo unos milisegundos): se confirma durante ~27 ms antes de creérselo
+                const int needHops = std::abs (cand - target) >= 10 ? 5 : 2;
+                if (pendingHops >= needHops) { target = cand; pending = -1; pendingHops = 0; }
             }
             else { pending = -1; pendingHops = 0; }
         }
@@ -232,9 +235,11 @@ void VoxEngine::analysePitch() noexcept
     {
         bool known = false;
         const Key k = currentKey (known);
-        if (target != chord.melody - params.octave * 12 || params.octave != lastOctave || params.voices != lastVoices || known != lastKnown || ! (k == lastKey))
+        if (target != chord.melody - lastOctave * 12 || params.octave != lastOctave || params.voices != lastVoices || known != lastKnown || ! (k == lastKey))
         {
-            Chord c = buildChord (target, k, known, params.voices);
+            // el acorde se mantiene mientras la melodía siga dentro de él (si cambia la tonalidad, se empieza de cero)
+            const int keep = (known && k == lastKey && known == lastKnown) ? chord.rootDegree : -1;
+            Chord c = buildChord (target, k, known, params.voices, keep);
             for (auto& x : c.notes) x += params.octave * 12;
             c.melody = target + params.octave * 12;
             lastOctave = params.octave; lastVoices = params.voices; lastKnown = known; lastKey = k;

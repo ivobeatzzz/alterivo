@@ -12,9 +12,8 @@ class Display : public juce::Component
 public:
     explicit Display (const voxivo::Display& source);
     void setMorph (float m) { morph = m; }
-    // MANUAL: la pantalla enseña la tonalidad elegida al momento (sin esperar a que pase audio por el motor)
-    void setManualKey (int root, bool minor) { manualRoot = root; manualMinor = minor; }
-    void clearManualKey() { manualRoot = -1; }
+    // tonalidad elegida (KEY + MAJ/MIN) o, si DETECT está escuchando, su progreso
+    void setKey (int root, bool minor, bool detecting, float progress) { keyRootSel = root; keyMinorSel = minor; detectingNow = detecting; learn = progress; }
     void tick();          // ~60 veces por segundo desde el editor: lee el motor y anima
     void paint (juce::Graphics&) override;
 private:
@@ -28,7 +27,7 @@ private:
     // lo que se enseña del acorde (copiado del motor al cambiar)
     juce::String chordBase, chordExt;
     juce::StringArray noteNames; int melodyIndex = -1;
-    juce::String keyText; int keyState = 0; float learn = 0.0f;
-    int manualRoot = -1; bool manualMinor = false;
+    juce::String keyText; float learn = 0.0f;
+    int keyRootSel = 0; bool keyMinorSel = true, detectingNow = false;
 };
 } // namespace voxivo::ui

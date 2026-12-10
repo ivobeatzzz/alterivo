@@ -5,17 +5,27 @@ namespace voxivo
 {
 const std::vector<Preset>& factoryPresets()
 {
-    //                         morph voices glide tone  width mix  octave
+    // Pensados para temas reales (talkbox y vocoder de los discos), no para demostrar el plugin.
+    // voices: 0 SOLO · 1 TRIAD · 2 7TH · 3 RICH      octave: 0 = −1 · 1 = 0 · 2 = +1
+    //                                  morph voices glide tone  width mix  octave
     static const std::vector<Preset> p {
-        { "Init",               35,  1,  20,   0,   50,  100, 1 },
-        { "Talk Funk",          10,  0,  12,  25,   25,  100, 1 },   // talkbox clásico: una voz, brillante, saltos cortos
-        { "Daft Lead",          30,  0,  35,  40,   45,  100, 1 },   // lead con deslizamiento
-        { "Robot Chords",       85,  2,   0,  10,   60,  100, 1 },   // vocoder con séptimas, saltos secos
-        { "Choir Machine",      70,  3,  45, -20,   90,  100, 1 },   // coro sintético ancho
-        { "Deep Vox",           30,  1,  15, -35,   40,  100, 0 },   // una octava abajo, oscuro
-        { "Soft Pad",          100,  3,  70, -45,  100,  100, 1 },   // colchón suave detrás de la voz
-        { "Hard Tune Box",       0,  0,   0,  55,   20,  100, 1 },   // robot seco y brillante
-        { "Air Harmony",        55,  1,  30,  30,   80,   45, 1 },   // armonía mezclada con la voz natural
+        { "Init",                            35,  1,  20,   0,   50,  100, 1 },
+        // talkbox de toda la vida (funk, West Coast, «California Love»): una voz, el tubo, portamento y brillo
+        { "Talkbox Cl\xc3\xa1sico",             0,  0,  22,  25,   15,  100, 1 },
+        // talkbox tocando acordes detrás del estribillo (R&B, pop, reggaetón)
+        { "Talkbox Armon\xc3\xad" "as",             12,  1,  18,  15,   55,  100, 1 },
+        // talkbox una octava abajo doblando la voz (trap, reggaetón oscuro)
+        { "Talkbox Grave",                    8,  0,  15,   5,   20,  100, 0 },
+        // coros robóticos del hook en una pista duplicada (estilo Prismizer)
+        { "Coros Robot",                     80,  2,   6,   5,   85,  100, 1 },
+        // coro de vocoder amplio y suave (pop, baladas, intros)
+        { "Vocoder Pop",                     95,  3,  30, -10,  100,  100, 1 },
+        // robot francés: vocoder de una voz, seco y brillante, saltos de nota exactos
+        { "Robot Daft",                      70,  0,   0,  35,   30,  100, 1 },
+        // en la pista de la voz principal: tu voz + el efecto por debajo (pon voxIVO detrás de tu Auto-Tune)
+        { "Capa sobre la Voz",               45,  1,  12,  10,   75,   40, 1 },
+        // ad-libs robóticos una octava arriba
+        { "Ad-libs Robot",                   30,  0,   8,  30,   40,  100, 2 },
     };
     return p;
 }

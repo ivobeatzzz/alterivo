@@ -41,14 +41,14 @@ private:
     juce::TooltipWindow tips { nullptr, 700 };
     ui::Display display;
     ui::PresetBar presets;
-    ui::Segmented keyMode { { "AUTO", "MANUAL" } };
+    ui::DetectButton detect;
     ui::Segmented keyRoot;
     ui::Segmented keyScale { { "MAJ", "MIN" }, ui::Segmented::Style::key };
     ui::ChoiceSegmented voices, octave;
     ui::Knob tone, glide, morph, width, mix;
     ui::OutputSlider output;
     juce::ComponentBoundsConstrainer constrainer;
-    juce::ParameterAttachment keyModeAtt, keyRootAtt, keyScaleAtt;
+    juce::ParameterAttachment keyRootAtt, keyScaleAtt;
     juce::Rectangle<int> keyRowArea, voiceRowArea;
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (VoxIvoEditor)
 };
