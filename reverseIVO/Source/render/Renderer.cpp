@@ -421,8 +421,8 @@ std::shared_ptr<Result> render (const Source& src, int a, int b, const RenderSet
     int soundEnd = N;   // dónde deja de sonar la subida de verdad (lo usa también el corte de los efectos)
     {
         // El final baja en curva (no de golpe): con 12 ms el reverse se cortaba en su punto más alto y se notaba el corte.
-        // NATURAL 45 ms, SOFT 160 ms, HARD 10 ms (sigue seco, pero sin clic). Nunca más de un tercio de la subida.
-        const int endFade = std::clamp ((int) (sr * (s.ending == Ending::soft ? 0.16 : (s.ending == Ending::natural ? 0.045 : 0.010))), 8, std::max (8, N / 3));
+        // NATURAL 60 ms, SOFT 160 ms, HARD 10 ms (sigue seco, pero sin clic). Nunca más de un tercio de la subida.
+        const int endFade = std::clamp ((int) (sr * (s.ending == Ending::soft ? 0.16 : (s.ending == Ending::natural ? 0.060 : 0.010))), 8, std::max (8, N / 3));
         // FINAL REAL: el reverse no siempre suena hasta N. Al invertir, la consonante del principio de la palabra queda
         // al final y la voz se apaga de golpe unos ms antes de N (eso era el «corte» que se notaba). Se busca dónde deja
         // de sonar de verdad (último tramo de 2 ms a menos de 22 dB del nivel de los últimos 400 ms) y la caída en curva
@@ -494,7 +494,7 @@ std::shared_ptr<Result> render (const Source& src, int a, int b, const RenderSet
     {
         const double panHz = 1.0 / (divisionQuarters (s.panDiv) * qSec);
         const int fadeLen = std::min (T, (int) (s.outFadeMs * 0.001 * sr));
-        const int fxFade = std::clamp ((int) (sr * (s.ending == Ending::soft ? 0.16 : (s.ending == Ending::natural ? 0.045 : 0.010))), 8, std::max (8, N / 3));
+        const int fxFade = std::clamp ((int) (sr * (s.ending == Ending::soft ? 0.16 : (s.ending == Ending::natural ? 0.060 : 0.010))), 8, std::max (8, N / 3));
         for (int t = 0; t < Nfull + T; ++t)
         {
             const float u = std::min (1.0f, (float) t / (float) N);

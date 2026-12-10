@@ -194,6 +194,9 @@ void AlterIvoProcessor::prepareToPlay (double sampleRate, int samplesPerBlock)
     outputGain.reset (sampleRate, 0.05);
     outputGain.setCurrentAndTargetValue (juce::Decibels::decibelsToGain (pOutput->load()));
     driveStepPerSample = (float) (1.0 / (0.05 * sampleRate * 4.0));   // recorrido completo en 50 ms
+    driveLvlIn = driveLvlOut = 0.0f; driveFastLeft = 0;
+    driveMatch.reset (sampleRate, 0.05);
+    driveMatch.setCurrentAndTargetValue (1.0f);
     keyResetRequest.store (true);
 
     noteCount = 0;
@@ -470,6 +473,7 @@ void AlterIvoProcessor::processChunk (juce::AudioBuffer<float>& buffer, int star
             oversampler->reset();
             for (auto& dc : dcBlockers) dc.reset();
             oversamplerActive = true;
+            driveFastLeft = levelFastSamples;   // al encender el Drive, los primeros 300 ms se iguala rápido
         }
 
         juce::dsp::AudioBlock<float> block (wetBuffer.getArrayOfWritePointers(), (size_t) numCh, 0, (size_t) len);
@@ -507,16 +511,34 @@ void AlterIvoProcessor::processChunk (juce::AudioBuffer<float>& buffer, int star
         const float ab = abGain.getNextValue();
         const float dg = driveOn ? driveGain.getNextValue() : 0.0f;
 
+        // Nivel del Drive igualado DE VERDAD: la compensación fija de TubeDrive está calculada para un seno a −18 dBFS;
+        // con una voz real (más fuerte y con más picos) la saturación comprime y el volumen bajaba 3–7 dB.
+        // Aquí se compara el RMS de la voz sin saturar y saturada (400 ms) y se corrige, como hace el motor de tono.
+        const float dm = driveOn ? driveMatch.getNextValue() : 1.0f;
+        float eClean = 0.0f, eDriven = 0.0f;
         for (int ch = 0; ch < numCh; ++ch)
         {
             const float dry = dryTotal[(size_t) ch].process (buffer.getSample (juce::jmin (ch, numIn - 1), start + i));
             const float clean = cleanBuffer.getSample (ch, i);
             float wet = clean;
             if (driveOn)
-                wet = clean + dg * (dcBlockers[(size_t) ch].process (wetBuffer.getSample (ch, i)) - clean);
+            {
+                const float driven = dcBlockers[(size_t) ch].process (wetBuffer.getSample (ch, i));
+                eClean += clean * clean; eDriven += driven * driven;
+                wet = clean + dg * (driven * dm - clean);
+            }
 
             const float processed = dry + mix * (wet - dry);
             buffer.setSample (ch, start + i, (dry + ab * (processed - dry)) * og);
+        }
+        if (driveOn)
+        {
+            const float k = driveFastLeft > 0 ? levelCoefFast : levelCoef;
+            if (driveFastLeft > 0) --driveFastLeft;
+            driveLvlIn  += k * (eClean - driveLvlIn);
+            driveLvlOut += k * (eDriven - driveLvlOut);
+            if ((i & 63) == 0 && driveLvlIn > 1.0e-7f && driveLvlOut > 1.0e-9f)
+                driveMatch.setTargetValue (juce::jlimit (0.125f, 4.0f, std::sqrt (driveLvlIn / driveLvlOut)));
         }
     }
 }

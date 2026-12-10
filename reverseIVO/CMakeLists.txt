@@ -131,6 +131,23 @@ if(REVERSEIVO_TESTS)
     target_link_libraries(ReverseIvoQaTest PRIVATE ReverseIvoFonts juce::juce_audio_utils juce::juce_dsp juce::juce_recommended_config_flags)
 
     # Estabilidad: abrir/cerrar, varias instancias, cerrar mientras genera (mejor con -fsanitize=address)
+    # Grabar varias veces seguidas (tomas limpias, golpe en su sitio, final en curva)
+    juce_add_console_app(ReverseIvoRecTest PRODUCT_NAME "ReverseIvoRecTest")
+    target_sources(ReverseIvoRecTest PRIVATE
+        tests/RecTest.cpp
+        Source/PluginProcessor.cpp
+        Source/core/Params.cpp
+        Source/core/Engine.cpp
+        Source/render/Renderer.cpp
+        Source/presets/Presets.cpp
+        Source/ui/Widgets.cpp
+        Source/ui/Views.cpp
+        Source/ui/PluginEditor.cpp)
+    target_include_directories(ReverseIvoRecTest PRIVATE Source tests)
+    target_compile_definitions(ReverseIvoRecTest PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_ALSA=0 JUCE_JACK=0
+        JUCE_USE_XRANDR=0 JUCE_USE_XINERAMA=0 JUCE_USE_XSHM=0 JUCE_USE_XRENDER=0 JUCE_USE_XCURSOR=0 JUCE_MODAL_LOOPS_PERMITTED=1)
+    target_link_libraries(ReverseIvoRecTest PRIVATE ReverseIvoFonts juce::juce_audio_utils juce::juce_dsp juce::juce_recommended_config_flags)
+
     juce_add_console_app(ReverseIvoStressTest PRODUCT_NAME "ReverseIvoStressTest")
     target_sources(ReverseIvoStressTest PRIVATE
         tests/StressTest.cpp
