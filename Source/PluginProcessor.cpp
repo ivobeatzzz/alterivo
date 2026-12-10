@@ -281,12 +281,18 @@ void AlterIvoProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Mi
         return pt.semis[(size_t) (((step % pt.length) + pt.length) % pt.length)];
     };
 
+    // ZONA NEUTRA: con la macro de Ableton «en 0» el valor real no es 0 exacto (127 pasos: el centro cae en ±0,09).
+    // Antes eso bastaba para encender el motor y el igualador de nivel, y el volumen cambiaba sin usar el efecto.
+    // Por debajo de ±0,15 (inaudible) cuenta como 0: el plugin deja pasar la voz tal cual, al mismo volumen.
+    auto neutral = [] (float v) { return std::abs (v) < 0.15f ? 0.0f : v; };
+    const float pitchKnob = neutral (pPitch->load()), formantKnob = neutral (pFormant->load());
+
     // Ajusta el tono (con el paso del patrón), Link y la intensidad en el motor
     auto applyPitch = [&] (int patternOffset)
     {
-        const float pitchParam = pPitch->load() + (float) patternOffset;
+        const float pitchParam = pitchKnob + (float) patternOffset;
         const float pitchSemis = heldNote.load() >= 0 ? (float) (heldNote.load() - 60 + patternOffset) : pitchParam;
-        const float formantSemis = juce::jlimit (-12.0f, 12.0f, pFormant->load() + (linked ? pitchSemis : 0.0f));
+        const float formantSemis = juce::jlimit (-12.0f, 12.0f, formantKnob + (linked ? pitchSemis : 0.0f));
         engine.setPitchSemitones (pitchParam);
         engine.setFormantSemitones (formantSemis * intensity);
         return formantSemis;
@@ -299,7 +305,7 @@ void AlterIvoProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Mi
     engine.setVoiceSource (voiceSource);
     engine.setHighQuality (isNonRealtime());      // renderizado offline: máxima calidad, misma latencia
 
-    const float driveAmount = pDrive->load() / 100.0f;
+    const float driveAmount = pDrive->load() < 0.5f ? 0.0f : pDrive->load() / 100.0f;   // misma zona neutra (0,5 %)
     driveTarget = driveAmount;
     driveGain.setTargetValue (driveAmount > 0.0005f || driveCurrent > 0.0005f ? 1.0f : 0.0f);
     mixSmoothed.setTargetValue (pMix->load() / 100.0f);
@@ -307,7 +313,7 @@ void AlterIvoProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Mi
     // Con Pitch y Formant a 0 (Transpose, sin MIDI) la voz pasa intacta y en estéreo
     const bool engineNeeded = intensity > 0.0005f
                               && (engineMode != alterivo::Mode::Transpose
-                                  || std::abs (pPitch->load()) > 0.005f
+                                  || std::abs (pitchKnob) > 0.005f
                                   || std::abs (formantSemis) > 0.005f
                                   || heldNote.load() >= 0
                                   || patternOn);

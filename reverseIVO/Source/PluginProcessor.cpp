@@ -359,10 +359,17 @@ void ReverseIvoProcessor::run()
             while (fifo.pop (h, tmp))
             {
                 if ((double) capL.size() >= maxCaptureSeconds * sr) continue;
+                // Una vez que el DAW ha sonado, lo que llega con el transporte parado (los 350 ms hasta que la
+                // grabación se cierra sola) ya no se guarda: la toma es sólo lo que sonó en la canción.
+                if (capSawPlay && ! h.playing) continue;
                 if (h.playing && ! std::isnan (h.ppq) && std::isnan (capPpq))
                 {
-                    // posición musical de la primera muestra capturada
-                    capPpq = h.ppq - (double) capL.size() / sr * (bpm.load() > 0 ? bpm.load() / 60.0 : 2.0);
+                    // Lo que entró ANTES de darle al play (silencio, monitorización, restos del bloque anterior) se
+                    // descarta: la toma empieza exactamente en la primera muestra con el DAW sonando, y su posición
+                    // musical es exacta (antes se estimaba hacia atrás y la toma arrastraba lo de antes).
+                    capL.clear(); capR.clear();
+                    livePeaksBuf.clear(); liveAcc = 0.0f; liveCount = 0;
+                    capPpq = h.ppq;
                     capSawPlay = true;
                 }
                 capL.insert (capL.end(), tmp.getReadPointer (0), tmp.getReadPointer (0) + h.n);
@@ -392,6 +399,8 @@ void ReverseIvoProcessor::stopCapture()
         CaptureFifo::Header h; juce::AudioBuffer<float> tmp (2, 8192);
         while (fifo.pop (h, tmp))
         {
+            if (capSawPlay && ! h.playing) continue;
+            if ((double) capL.size() >= maxCaptureSeconds * sr) continue;
             capL.insert (capL.end(), tmp.getReadPointer (0), tmp.getReadPointer (0) + h.n);
             capR.insert (capR.end(), tmp.getReadPointer (1), tmp.getReadPointer (1) + h.n);
         }

@@ -9,6 +9,11 @@ name: Build chainIVO
 # Ojo: en repositorios privados cada minuto de Mac cuenta como 10 del plan gratuito.
 on:
   workflow_dispatch:
+    inputs:
+      windows:
+        description: "Compilar también para Windows (de momento sólo Mac)"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -80,6 +85,8 @@ jobs:
           files: chainIVO/dist/chainIVO-Mac-Instalador.pkg
 
   windows:
+    # Windows apagado: IVO usa los plugins sólo en su Mac. Se activa marcando «windows» al lanzar el workflow.
+    if: ${{ inputs.windows }}
     runs-on: windows-latest
     env:
       AAX_SDK_URL: ${{ secrets.AAX_SDK_URL }}   # Pro Tools: vacío = sin AAX
@@ -151,6 +158,7 @@ jobs:
   # Junta los dos instaladores en una sola carpeta para compartir
   carpeta:
     needs: [ mac, windows ]
+    if: ${{ inputs.windows }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

@@ -252,4 +252,7 @@ private:
 
 // Rampa de coseno elevado (fundidos sin clic)
 inline float fadeCos (float t) { t = clamp01 (t); return 0.5f - 0.5f * (float) std::cos (pi * t); }
+// Final del reverse (t = 1 lejos del final, 0 en la última muestra): coseno elevado a 1,5, que empieza a bajar antes
+// que un coseno normal y llega a cero sin escalón. El oído lo oye como una caída, no como un corte.
+inline float endCurve (float t) { return std::pow (fadeCos (t), 1.5f); }
 } // namespace reverseivo::dsp

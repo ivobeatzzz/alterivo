@@ -418,8 +418,29 @@ std::shared_ptr<Result> render (const Source& src, int a, int b, const RenderSet
     }
 
     // ---------------------------------------------------------------- 9. volumen, final y transitorio
+    int soundEnd = N;   // dónde deja de sonar la subida de verdad (lo usa también el corte de los efectos)
     {
-        const int endFade = std::max (8, (int) (sr * (s.ending == Ending::soft ? 0.12 : (s.ending == Ending::natural ? 0.012 : 0.0015))));
+        // El final baja en curva (no de golpe): con 12 ms el reverse se cortaba en su punto más alto y se notaba el corte.
+        // NATURAL 45 ms, SOFT 160 ms, HARD 10 ms (sigue seco, pero sin clic). Nunca más de un tercio de la subida.
+        const int endFade = std::clamp ((int) (sr * (s.ending == Ending::soft ? 0.16 : (s.ending == Ending::natural ? 0.045 : 0.010))), 8, std::max (8, N / 3));
+        // FINAL REAL: el reverse no siempre suena hasta N. Al invertir, la consonante del principio de la palabra queda
+        // al final y la voz se apaga de golpe unos ms antes de N (eso era el «corte» que se notaba). Se busca dónde deja
+        // de sonar de verdad (último tramo de 2 ms a menos de 22 dB del nivel de los últimos 400 ms) y la caída en curva
+        // se coloca ahí, así la voz baja suave en vez de pararse en seco.
+        {
+            const int hop = std::max (1, (int) (0.002 * sr)), look = std::min (N, (int) (0.4 * sr));
+            float mx = 1e-12f;
+            std::vector<float> fr;
+            for (int a = N - look; a + hop <= N; a += hop)
+            {
+                double e = 0; for (int i = a; i < a + hop; ++i) e += (double) x.l[(size_t) i] * x.l[(size_t) i] + (double) x.r[(size_t) i] * x.r[(size_t) i];
+                fr.push_back ((float) (e / hop)); mx = std::max (mx, fr.back());
+            }
+            int lastLoud = -1;
+            for (int k = 0; k < (int) fr.size(); ++k) if (fr[(size_t) k] > mx * 0.0063f) lastLoud = k;   // −22 dB
+            if (lastLoud >= 0) soundEnd = std::clamp (N - look + (lastLoud + 1) * hop, endFade + 1, N);
+        }
+        const int E = soundEnd;
         const int trL = (int) (0.08 * sr);
         const float trDb = s.transient * (s.ending == Ending::hard ? 6.0f : (s.ending == Ending::natural ? 4.0f : 1.5f));
         for (int t = 0; t < N; ++t)
@@ -427,10 +448,13 @@ std::shared_ptr<Result> render (const Source& src, int a, int b, const RenderSet
             const float u = (float) t / (float) N;
             float g = dbToLin (volumeDbAt (s, u));
             if (s.fadeIn > 0.0f) g *= fadeCos (u / s.fadeIn);
-            if (t >= N - trL) g *= dbToLin (trDb * std::pow ((float) (t - (N - trL)) / (float) trL, 3.0f));
-            const int left = N - 1 - t;
-            if (s.smartEnding) { if (left < endFade) g *= fadeCos ((float) left / (float) endFade); }
-            else if (left < 8) g *= (float) left / 8.0f;
+            // el golpe de transitorio llega a su máximo justo cuando empieza a bajar el final (no en la última muestra)
+            if (t >= E - trL - endFade && t < E - endFade) g *= dbToLin (trDb * std::pow ((float) (t - (E - trL - endFade)) / (float) trL, 3.0f));
+            else if (t >= E - endFade) g *= dbToLin (trDb);
+            const int left = E - 1 - t;
+            if (left < 0) g = 0.0f;   // después del final real sólo quedaba el resto de la consonante: silencio limpio
+            else if (s.smartEnding) { if (left < endFade) g *= endCurve ((float) left / (float) endFade); }
+            else if (left < (int) (0.004 * sr)) g *= endCurve ((float) left / (float) (0.004 * sr));
             x.l[(size_t) t] *= g; x.r[(size_t) t] *= g;
         }
     }
@@ -470,6 +494,7 @@ std::shared_ptr<Result> render (const Source& src, int a, int b, const RenderSet
     {
         const double panHz = 1.0 / (divisionQuarters (s.panDiv) * qSec);
         const int fadeLen = std::min (T, (int) (s.outFadeMs * 0.001 * sr));
+        const int fxFade = std::clamp ((int) (sr * (s.ending == Ending::soft ? 0.16 : (s.ending == Ending::natural ? 0.045 : 0.010))), 8, std::max (8, N / 3));
         for (int t = 0; t < Nfull + T; ++t)
         {
             const float u = std::min (1.0f, (float) t / (float) N);
@@ -487,12 +512,12 @@ std::shared_ptr<Result> render (const Source& src, int a, int b, const RenderSet
                 l *= gl; r *= gr;
             }
             if (t >= Nfull + T - fadeLen && fadeLen > 0) { const float g = fadeCos ((float) (Nfull + T - 1 - t) / (float) fadeLen); l *= g; r *= g; }
-            if (G > 0 && t >= N)
+            if (G > 0 && t >= soundEnd - fxFade)
             {
-                // GAP limpio: la reverb y el delay también se cortan antes del golpe y, si hay TAIL, la cola vuelve
-                // después por detrás de la voz (−5 dB), para no emborronar la acapella
-                const float down = fadeCos (clamp01 ((float) (t - N) / (float) std::max (1, (int) (0.006 * sr))));
-                float gg = 1.0f - down;   // silencio de verdad: la reverse se corta antes de la letra
+                // GAP limpio: la reverb y el delay bajan JUNTO con la subida (misma curva, terminando en N) en vez de
+                // cortarse 6 ms después: así no queda un «escalón» de efecto. Si hay TAIL, la cola vuelve después del
+                // golpe por detrás de la voz (−5 dB), para no emborronar la acapella
+                float gg = t < soundEnd ? endCurve ((float) (soundEnd - 1 - t) / (float) fxFade) : 0.0f;   // silencio de verdad antes de la letra
                 if (t >= Nfull) gg = 0.56f * shapeCurve (clamp01 ((float) (t - Nfull) / (float) (0.2 * sr)), 0.4f);
                 l *= gg; r *= gg;
             }

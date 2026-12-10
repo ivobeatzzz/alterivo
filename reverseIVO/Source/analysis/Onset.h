@@ -35,7 +35,26 @@ inline Region detectFirstWord (const std::vector<float>& l, const std::vector<fl
     const float peak = *std::max_element (e.begin(), e.end());
     if (peak < -70.0f) { reg.start = 0; reg.end = n; return reg; }
     const float thr = std::max (peak - 32.0f, -60.0f);
-    int on = 0; while (on < (int) e.size() && e[(size_t) on] < thr) ++on;
+    const int F = (int) e.size();
+    int on = 0; while (on < F && e[(size_t) on] < thr) ++on;
+    // ¿La toma empieza con voz ya sonando? Entonces eso es la cola de la frase anterior (se le dio al play justo
+    // antes de la palabra buscada): se salta hasta el primer silencio de 120 ms y la palabra es la que viene después.
+    // Si no hay ese silencio o no hay voz detrás, se queda como estaba.
+    if (on == 0)
+    {
+        const int needSil = std::max (1, (int) (0.12 * sr / hop));
+        int run = 0;
+        for (int f = on; f < F; ++f)
+        {
+            run = e[(size_t) f] < thr ? run + 1 : 0;
+            if (run >= needSil)
+            {
+                int next = f + 1; while (next < F && e[(size_t) next] < thr) ++next;
+                if (next < F) on = next;
+                break;
+            }
+        }
+    }
     // la palabra acaba en el primer valle claro (o silencio) tras 140 ms de voz, como mucho 1,4 s
     const int minF = on + (int) (0.14 * sr / hop), maxF = std::min ((int) e.size() - 1, on + (int) (1.4 * sr / hop));
     int endF = maxF; float runMax = -120.0f;

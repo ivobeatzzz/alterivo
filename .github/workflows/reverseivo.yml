@@ -9,6 +9,11 @@ name: Build reverseIVO
 # Ojo: en repositorios privados cada minuto de Mac cuenta como 10 del plan gratuito.
 on:
   workflow_dispatch:
+    inputs:
+      windows:
+        description: "Compilar también para Windows (de momento sólo Mac)"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -51,7 +56,7 @@ jobs:
           grep -E "AU VALIDATION|PASSED|FAILED|SUCCESS|EXIT" auval-mac.txt | tail -20
 
       - name: Crear instalador .pkg
-        run: bash packaging/mac/build-pkg.sh 1.0.7
+        run: bash packaging/mac/build-pkg.sh 1.0.8
 
       - name: Guardar en la rama "reverseivo-instalador-mac"
         run: |
@@ -73,6 +78,8 @@ jobs:
           files: reverseIVO/dist/reverseIVO-Mac-Instalador.pkg
 
   windows:
+    # Windows apagado: IVO usa los plugins sólo en su Mac. Se activa marcando «windows» al lanzar el workflow.
+    if: ${{ inputs.windows }}
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -136,6 +143,7 @@ jobs:
   # Junta los dos instaladores en una sola carpeta para compartir
   carpeta:
     needs: [ mac, windows ]
+    if: ${{ inputs.windows }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
